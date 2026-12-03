@@ -147,24 +147,24 @@ body.battling .hud { display: flex; justify-content: flex-end; }
   .battle-actions { gap: 4px; }
 }
 @media (max-height: 520px) and (orientation: landscape) {
-  .battle-score-chip { top: 9px; min-width: 170px; padding: 3px 16px; }
+  .battle-score-chip { top: max(8px, env(safe-area-inset-top)); min-width: 170px; padding: 3px 16px; }
   .battle-score-chip strong { font-size: 24px; }
-  .battle-topline { top: 67px; }
-  .battle-enemy-panel { width: 200px; padding: 5px 8px; }
+  .battle-topline { top: 58px; left: max(14px, env(safe-area-inset-left)); right: max(14px, env(safe-area-inset-right)); }
+  .battle-enemy-panel { width: 180px; padding: 5px 8px; }
   .battle-enemy-type, .field-enemy-mechanic { display: none; }
   .battle-enemy-attack { display: block; font-size: 13px; }
-  .battle-controls { right: 16px; bottom: 12px; width: 238px; }
+  .battle-controls { right: max(16px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); width: 238px; }
   .battle-turn-controls { margin-bottom: 6px; min-height: 34px; }
   .action-attack { width: 76px; height: 76px; }
   .action-heavy { width: 58px; height: 58px; }
   .action-skill { width: 70px; height: 70px; }
   .battle-action-hint { font-size: 12px; }
   .battle-energy { font-size: 13px; }
-  .field-movement { left: 16px; bottom: 20px; width: 150px; }
+  .field-movement { left: max(16px, env(safe-area-inset-left)); bottom: max(20px, env(safe-area-inset-bottom)); width: 150px; }
   .field-joystick { width: 150px; height: 64px; }
   .field-move { width: 50px; height: 52px; }
   .field-stick-thumb { top: 20px; }
-  .battle-vitals { bottom: 20px; left: 49%; width: min(230px, 28vw); transform: translateX(-50%); }
+  .battle-vitals { bottom: 20px; left: 49%; width: min(230px, 24vw); transform: translateX(-50%); }
   .battle-hero-row { font-size: 13px; gap: 7px; }
   .battle-hero-row > span:nth-child(2) { display: none; }
   .battle-log { left: 190px; bottom: 78px; max-width: calc(100vw - 465px); font-size: 13px; }

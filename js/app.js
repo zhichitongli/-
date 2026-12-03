@@ -5,6 +5,8 @@ import { createCompanion, updateCompanion } from './companion.js';
 import { joystickVector } from './touch.js';
 import { FieldBattleUI as BattleUI } from './field-ui.js';
 import { BATTLE_HERO, battleTargetAt, drawBattleScene } from './battle-art.js';
+import { IntroPacer } from './intro-pacing.js';
+import { requestLandscape } from './display-mode.js';
 
 const $ = id => document.getElementById(id);
 const canvas = $('worldCanvas');
@@ -46,6 +48,8 @@ let openingPreload;
 let openingStarted = false;
 let openingTransitioning = false;
 let openingSession = 0;
+const openingPacer = new IntroPacer();
+let openingPaceTimer;
 const battleUI = new BattleUI($('battleOverlay'), {
   onLeave: result => {
     teleport('lobby');
@@ -89,6 +93,10 @@ function resetJoystick() {
 function refreshInputHints() {
   const touch = touchMode();
   document.body.classList.toggle('touch-enabled', touch);
+  const fullscreen = !!(document.fullscreenElement || document.webkitFullscreenElement);
+  $('fullscreenButton').hidden = !touch && !(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+  $('fullscreenButton').textContent = fullscreen ? '退出全屏' : touch ? '横屏' : '全屏';
+  $('introLandscapeButton').textContent = fullscreen ? '退出全屏' : '横屏';
   $('controlHints').textContent = touch
     ? '拖动摇杆移动 · 点地面也能行走'
     : state.scene === 'course' ? 'WASD / 方向键移动 · 点击地面行走' : 'WASD / 方向键移动 · E 交互 · 点击地面行走';
@@ -96,6 +104,15 @@ function refreshInputHints() {
 
 const openingDelay = ms => new Promise(resolve => setTimeout(resolve, reducedMotion.matches ? 0 : ms));
 const currentOpening = session => openingActive && session === openingSession;
+
+function updateOpeningPace(session) {
+  clearTimeout(openingPaceTimer);
+  if (!currentOpening(session)) return;
+  const seconds = openingPacer.secondsRemaining;
+  $('introNextHint').textContent = seconds ? `${seconds} 秒后可翻页` : '点击屏幕继续';
+  $('introOverlay').setAttribute('aria-disabled', String(openingTransitioning || seconds > 0));
+  if (seconds) openingPaceTimer = setTimeout(() => updateOpeningPace(session), 250);
+}
 
 function preloadOpeningFrame(index) {
   const slide = INTRO_SLIDES[index];
@@ -148,20 +165,28 @@ async function showOpeningFrame(session) {
 }
 
 function resetOpeningPresentation() {
+  clearTimeout(openingPaceTimer);
+  openingPacer.reset();
   const image = $('introImage');
   image.style.transitionDuration = '0ms';
   image.classList.remove('is-visible');
   $('introOverlay').classList.remove('is-playing', 'is-fading');
+  image.alt = '';
+  $('introCounter').textContent = `1 / ${INTRO_SLIDES.length}`;
   $('introStartPrompt').classList.remove('is-leaving');
   $('introStartPrompt').hidden = false;
   $('introLoading').hidden = true;
   $('introOverlay').setAttribute('aria-label', '点击屏幕开始游戏');
+  $('introNextHint').textContent = '点击屏幕继续';
+  $('introOverlay').setAttribute('aria-disabled', 'false');
 }
 
 async function advanceOpening() {
   if (!openingActive || openingTransitioning) return;
+  if (openingStarted && !openingPacer.canAdvance) return;
   const session = openingSession;
   openingTransitioning = true;
+  $('introOverlay').setAttribute('aria-disabled', 'true');
   $('introOverlay').classList.add('is-fading');
   if (!openingStarted) {
     openingStarted = true;
@@ -186,7 +211,11 @@ async function advanceOpening() {
   await showOpeningFrame(session);
   if (!currentOpening(session)) return;
   await openingDelay(650);
-  if (currentOpening(session)) openingTransitioning = false;
+  if (currentOpening(session)) {
+    openingTransitioning = false;
+    openingPacer.showPage();
+    updateOpeningPace(session);
+  }
 }
 
 function startOpening() {
@@ -200,7 +229,8 @@ function startOpening() {
   resetOpeningPresentation();
   $('createOverlay').hidden = true;
   $('introOverlay').hidden = false;
-  $('introReplayExit').hidden = !state.profile;
+  $('introToolbar').hidden = false;
+  $('introReplayExit').hidden = false;
   document.body.classList.remove('creating');
   document.body.classList.add('opening');
   preloadOpeningFrame(0);
@@ -214,6 +244,9 @@ function finishOpening() {
   openingStarted = false;
   openingTransitioning = false;
   $('introOverlay').hidden = true;
+  clearTimeout(openingPaceTimer);
+  openingPacer.reset();
+  $('introToolbar').hidden = true;
   $('introReplayExit').hidden = true;
   document.body.classList.remove('opening');
   openingPreload = null;
@@ -553,14 +586,30 @@ $('replayIntroButton').addEventListener('click', () => { if (state.profile && !s
 $('guideButton').addEventListener('click', () => showGuide());
 $('dialogClose').addEventListener('click', () => closeDialog());
 $('returnLobby').addEventListener('click', () => teleport('lobby'));
-$('fullscreenButton').hidden = !document.fullscreenEnabled;
-$('fullscreenButton').addEventListener('click', async () => {
+async function changeDisplayMode() {
   try {
-    if (document.fullscreenElement) await document.exitFullscreen();
-    else await $('gameScreen').requestFullscreen();
-  } catch { toast('可以将浏览器窗口最大化，以获得更大的视野。'); }
-});
-document.addEventListener('fullscreenchange', () => { $('fullscreenButton').textContent = document.fullscreenElement ? '退出全屏' : '全屏'; fitCanvas(); });
+    if (document.fullscreenElement || document.webkitFullscreenElement) {
+      const exit = document.exitFullscreen || document.webkitExitFullscreen;
+      await exit?.call(document);
+    } else if (touchMode()) {
+      const ready = await requestLandscape({ target: $('gameScreen'), doc: document, orientation: screen.orientation,
+        isLandscape: () => window.innerWidth > window.innerHeight });
+      if (!ready) toast('请将手机横向放置，并开启系统自动旋转。');
+    } else await $('gameScreen').requestFullscreen();
+  } catch { toast(touchMode() ? '请将手机横向放置，并开启系统自动旋转。' : '可以将浏览器窗口最大化，以获得更大的视野。'); }
+  fitCanvas();
+}
+$('fullscreenButton').addEventListener('click', changeDisplayMode);
+$('introLandscapeButton').addEventListener('click', changeDisplayMode);
+
+function displayModeChanged() {
+  if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+    try { screen.orientation?.unlock?.(); } catch { /* The device can still rotate normally. */ }
+  }
+  fitCanvas();
+}
+document.addEventListener('fullscreenchange', displayModeChanged);
+document.addEventListener('webkitfullscreenchange', displayModeChanged);
 
 canvas.addEventListener('pointermove', event => {
   if (state.battle) {
@@ -662,6 +711,10 @@ $('touchInteract').addEventListener('click', () => {
 window.addEventListener('blur', stopMovement);
 document.addEventListener('visibilitychange', () => { if (document.hidden) stopMovement(); });
 window.addEventListener('resize', fitCanvas);
+window.visualViewport?.addEventListener('resize', fitCanvas);
+window.addEventListener('orientationchange', () => {
+  stopMovement(); battleUI.stopMoving(); requestAnimationFrame(fitCanvas);
+});
 new ResizeObserver(fitCanvas).observe(stage);
 
 function frame(time) {
