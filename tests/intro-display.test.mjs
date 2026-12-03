@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { IntroPacer } from '../js/intro-pacing.js';
-import { requestLandscape } from '../js/display-mode.js';
+import { displayLayout, toggleFullscreen } from '../js/display-mode.js';
+import { clientToGame, rectToGame } from '../js/game-viewport.js';
 
 test('a fully visible page blocks rapid advances until the exact three-second boundary', () => {
   let time = 0;
@@ -33,31 +34,49 @@ test('the countdown never goes negative, including after background timer delays
   time = 60000; assert.equal(pace.secondsRemaining, 0); assert.equal(pace.canAdvance, true);
 });
 
-test('mobile landscape requests fullscreen before orientation lock', async () => {
-  const calls = [], target = { async requestFullscreen() { assert.equal(this, target); calls.push('fullscreen'); } };
-  const result = await requestLandscape({ target, doc: {}, orientation: { async lock(value) { calls.push(value); } }, isLandscape: () => false });
-  assert.equal(result, true); assert.deepEqual(calls, ['fullscreen', 'landscape']);
+test('portrait phones get a landscape game without any fullscreen or orientation API', () => {
+  assert.deepEqual(displayLayout(390, 844, true), { width: 844, height: 390, rotated: true });
+  assert.deepEqual(displayLayout(390, 844, false), { width: 390, height: 844, rotated: false });
+  assert.deepEqual(displayLayout(844, 390, true), { width: 844, height: 390, rotated: false });
 });
 
-test('an already-fullscreen game only requests orientation lock', async () => {
-  let fullscreenRequests = 0, locks = 0;
-  const result = await requestLandscape({ target: { requestFullscreen() { fullscreenRequests++; } },
-    doc: { fullscreenElement: {} }, orientation: { async lock() { locks++; } }, isLandscape: () => true });
-  assert.equal(result, true); assert.equal(fullscreenRequests, 0); assert.equal(locks, 1);
+test('fullscreen enters the document and exits independently of the game layout', async () => {
+  const calls = [];
+  const target = { async requestFullscreen() { assert.equal(this, target); calls.push('enter'); } };
+  const doc = { documentElement: target, async exitFullscreen() { assert.equal(this, doc); calls.push('exit'); } };
+  assert.equal(await toggleFullscreen(doc), true);
+  doc.fullscreenElement = target;
+  assert.equal(await toggleFullscreen(doc), true);
+  assert.deepEqual(calls, ['enter', 'exit']);
 });
 
-test('denied browser APIs preserve manual rotation and do not reject the game flow', async () => {
-  let landscape = false;
-  const options = { target: { async requestFullscreen() { throw Error('not allowed'); } }, doc: {},
-    orientation: { async lock() { throw Error('not supported'); } }, isLandscape: () => landscape };
-  assert.equal(await requestLandscape(options), false);
-  landscape = true; assert.equal(await requestLandscape(options), true);
-  assert.equal(await requestLandscape({ target: {}, doc: {}, isLandscape: () => true }), true);
+test('unsupported or denied fullscreen does not change the landscape preference', async () => {
+  assert.equal(await toggleFullscreen({ documentElement: {} }), false);
+  await assert.rejects(toggleFullscreen({ documentElement: { async requestFullscreen() { throw Error('denied'); } } }));
+  assert.equal(displayLayout(375, 667, true).rotated, true);
 });
 
-test('the legacy fullscreen fallback retains the correct element binding', async () => {
-  let entered = false;
-  const target = { webkitRequestFullscreen() { assert.equal(this, target); entered = true; } };
-  assert.equal(await requestLandscape({ target, doc: {}, isLandscape: () => true }), true);
-  assert.equal(entered, true);
+test('legacy fullscreen methods preserve element and document bindings', async () => {
+  const target = { webkitRequestFullscreen() { assert.equal(this, target); } };
+  const doc = { documentElement: target, webkitExitFullscreen() { assert.equal(this, doc); } };
+  assert.equal(await toggleFullscreen(doc), true);
+  doc.webkitFullscreenElement = target;
+  assert.equal(await toggleFullscreen(doc), true);
+});
+
+test('rotated pointer positions and joystick directions map back to game coordinates', () => {
+  const rect = { left: 0, top: 0, right: 390, width: 390, height: 844 };
+  for (const [x, y] of [[0, 0], [844, 390], [422, 195], [128, 320]]) {
+    assert.deepEqual(clientToGame({ clientX: 390 - y, clientY: x }, rect, 844, 390, true), { x, y });
+  }
+  const stick = rectToGame({ left: 26, top: 16, right: 118, width: 92, height: 92 }, rect, 844, 390, true);
+  assert.deepEqual(stick, { left: 16, top: 272, width: 92, height: 92, right: 108, bottom: 364 });
+  const right = clientToGame({ clientX: 72, clientY: 86 }, rect, 844, 390, true);
+  assert.equal(right.x - (stick.left + stick.width / 2), 24);
+  assert.equal(right.y - (stick.top + stick.height / 2), 0);
+});
+
+test('normal pointer coordinates account for viewport offsets and scaling', () => {
+  const rect = { left: 12, top: 20, right: 812, width: 800, height: 400 };
+  assert.deepEqual(clientToGame({ clientX: 412, clientY: 220 }, rect, 1600, 800), { x: 800, y: 400 });
 });

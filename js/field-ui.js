@@ -1,4 +1,5 @@
-import { BattleUI } from './battle-ui.js';
+import { gamePoint, gameRect, gameViewport } from './game-viewport.js?v=20261203-preload-rotate';
+import { BattleUI } from './battle-ui.js?v=20261203-preload-rotate';
 import { CURRENT_CURRICULUM } from './questions.js';
 import {
   FIELD, canMove, moveHero, inAttackRange, earnedScore, canUseSkill,
@@ -53,8 +54,8 @@ export class FieldBattleUI extends BattleUI {
     }
     const pad = this.$('fieldJoystick');
     const drag = event => {
-      const rect = pad.getBoundingClientRect();
-      const value = Math.max(-1, Math.min(1, (event.clientX - rect.left - rect.width / 2) / 42));
+      const rect = gameRect(pad);
+      const value = Math.max(-1, Math.min(1, (gamePoint(event).x - rect.left - rect.width / 2) / 42));
       this.padDirections.set('stick', Math.abs(value) < 0.12 ? 0 : value);
       this.$('fieldStickThumb').style.setProperty('--stick-offset', `${value * 24}px`);
     };
@@ -157,9 +158,9 @@ export class FieldBattleUI extends BattleUI {
   chargeOrbs(amount) {
     if (!amount || this.reducedMotion()) return;
     const b = this.battle;
-    const box = document.getElementById('worldCanvas').getBoundingClientRect();
+    const box = gameRect(document.getElementById('worldCanvas'));
     const source = { x: box.left + box.width * (b.hero.x - b.cameraX) / 640, y: box.top + box.height * (b.hero.y - 28) / 360 };
-    const target = this.$('battleSkill').getBoundingClientRect();
+    const target = gameRect(this.$('battleSkill'));
     for (let i = 0; i < Math.max(2, Math.min(4, Math.ceil(amount / 10))); i++) this.flySpark(source, { x: target.left + target.width / 2, y: target.top + target.height / 2 }, 'energy-orb', i * 65);
   }
 
@@ -173,8 +174,8 @@ export class FieldBattleUI extends BattleUI {
   }
 
   scoreSpark(type) {
-    const rect = this.$(type === 'health' ? 'battleHeroBar' : 'battleSkill').getBoundingClientRect();
-    const score = this.$('battleLiveScore').getBoundingClientRect();
+    const rect = gameRect(this.$(type === 'health' ? 'battleHeroBar' : 'battleSkill'));
+    const score = gameRect(this.$('battleLiveScore'));
     this.flySpark({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }, { x: score.left + score.width / 2, y: score.top + score.height / 2 }, `score-spark ${type}`);
   }
 
@@ -261,10 +262,11 @@ export class FieldBattleUI extends BattleUI {
   positionEnemyPanel() {
     const b = this.battle;
     if (!b) return;
-    const box = document.getElementById('worldCanvas').getBoundingClientRect(), enemy = b.enemies[0];
+    const box = gameRect(document.getElementById('worldCanvas')), enemy = b.enemies[0];
     const x = enemy.x - b.cameraX, height = ({ guard: 120, slime: 70, drone: 92, brute: 126 })[enemy.kind];
-    const short = window.innerHeight <= 520 && window.innerWidth > window.innerHeight;
-    this.root.style.setProperty('--enemy-x', `${Math.max(105, Math.min(window.innerWidth - 105, box.left + box.width * x / 640))}px`);
+    const viewport = gameViewport();
+    const short = viewport.height <= 520 && viewport.width > viewport.height;
+    this.root.style.setProperty('--enemy-x', `${Math.max(105, Math.min(viewport.width - 105, box.left + box.width * x / 640))}px`);
     this.root.style.setProperty('--enemy-y', `${Math.max(short ? 78 : 104, box.top + box.height * (enemy.y - height) / 360 - (short ? 68 : 164))}px`);
     this.root.querySelector('.battle-enemy-panel').style.visibility = x < -20 || x > 660 || b.phase === 'explore' ? 'hidden' : 'visible';
   }

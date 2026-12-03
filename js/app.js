@@ -1,12 +1,14 @@
 import { WORLD, COURSE_WORLD, drawLobby, drawCourse, drawPortrait } from './art.js';
 import { validateProfile, readProfile, writeProfile, findPath, movePlayer } from './model.js';
-import { INTRO_SLIDES } from './intro-slides.js';
+import { INTRO_SLIDES } from './intro-slides.js?v=20261203-preload-rotate';
 import { createCompanion, updateCompanion } from './companion.js';
 import { joystickVector } from './touch.js';
-import { FieldBattleUI as BattleUI } from './field-ui.js';
+import { FieldBattleUI as BattleUI } from './field-ui.js?v=20261203-preload-rotate';
 import { BATTLE_HERO, battleTargetAt, drawBattleScene } from './battle-art.js';
 import { IntroPacer } from './intro-pacing.js';
-import { requestLandscape } from './display-mode.js';
+import { displayLayout, toggleFullscreen } from './display-mode.js?v=20261203-preload-rotate';
+import { gamePoint, gameRect } from './game-viewport.js?v=20261203-preload-rotate';
+import { IntroPreloader } from './intro-preload.js?v=20261203-preload-rotate';
 
 const $ = id => document.getElementById(id);
 const canvas = $('worldCanvas');
@@ -44,7 +46,10 @@ let lastTime = performance.now();
 let lastDialogFocus = null;
 let openingActive = !saved || openingRequested;
 let openingIndex = 0;
-let openingPreload;
+const openingPreload = new IntroPreloader(INTRO_SLIDES);
+let openingReady = false;
+let openingLoadFailed = false;
+let landscapePreferred = false;
 let openingStarted = false;
 let openingTransitioning = false;
 let openingSession = 0;
@@ -94,9 +99,16 @@ function refreshInputHints() {
   const touch = touchMode();
   document.body.classList.toggle('touch-enabled', touch);
   const fullscreen = !!(document.fullscreenElement || document.webkitFullscreenElement);
-  $('fullscreenButton').hidden = !touch && !(document.fullscreenEnabled || document.webkitFullscreenEnabled);
-  $('fullscreenButton').textContent = fullscreen ? '退出全屏' : touch ? '横屏' : '全屏';
-  $('introLandscapeButton').textContent = fullscreen ? '退出全屏' : '横屏';
+  for (const id of ['fullscreenButton', 'introFullscreenButton']) {
+    $(id).hidden = !(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen);
+    $(id).textContent = fullscreen ? '退出全屏' : '全屏';
+    $(id).setAttribute('aria-pressed', String(fullscreen));
+  }
+  for (const id of ['landscapeButton', 'introLandscapeButton']) {
+    $(id).textContent = landscapePreferred ? '自动方向' : '横屏';
+    $(id).setAttribute('aria-pressed', String(landscapePreferred));
+    $(id).title = landscapePreferred ? '恢复跟随手机方向' : '切换为横屏布局';
+  }
   $('controlHints').textContent = touch
     ? '拖动摇杆移动 · 点地面也能行走'
     : state.scene === 'course' ? 'WASD / 方向键移动 · 点击地面行走' : 'WASD / 方向键移动 · E 交互 · 点击地面行走';
@@ -114,54 +126,57 @@ function updateOpeningPace(session) {
   if (seconds) openingPaceTimer = setTimeout(() => updateOpeningPace(session), 250);
 }
 
-function preloadOpeningFrame(index) {
-  const slide = INTRO_SLIDES[index];
-  if (!slide) { openingPreload = null; return; }
-  openingPreload = new Image();
-  openingPreload.decoding = 'async';
-  openingPreload.fetchPriority = index === 0 ? 'high' : 'low';
-  openingPreload.src = slide.src;
-}
-
-function loadOpeningImage(image, src) {
-  return new Promise(resolve => {
-    let settled = false;
-    const ready = () => {
-      if (settled) return;
-      settled = true;
-      image.removeEventListener('load', ready);
-      image.removeEventListener('error', ready);
-      resolve(image.naturalWidth > 0);
-    };
-    image.addEventListener('load', ready);
-    image.addEventListener('error', ready);
-    image.src = src;
-    if (image.complete) ready();
-  });
+async function prepareOpening(session) {
+  openingReady = false;
+  openingLoadFailed = false;
+  $('introStartLabel').textContent = '正在准备开场';
+  $('introOverlay').setAttribute('aria-disabled', 'true');
+  $('introLoading').hidden = true;
+  try {
+    await openingPreload.prepare((loaded, total) => {
+      if (!currentOpening(session) || openingStarted) return;
+      $('introLoadLabel').textContent = `准备画面 ${loaded} / ${total}`;
+      $('introLoadProgress').style.width = `${loaded / total * 100}%`;
+      $('introLoadTrack').setAttribute('aria-valuenow', loaded);
+    });
+    if (!currentOpening(session)) return;
+    openingReady = true;
+    $('introStartLabel').textContent = '点击屏幕开始游戏';
+    $('introLoadLabel').textContent = '全部画面已就绪';
+    $('introOverlay').setAttribute('aria-label', '全部开场画面已准备好，点击屏幕开始游戏');
+    $('introOverlay').setAttribute('aria-disabled', 'false');
+  } catch {
+    if (!currentOpening(session)) return;
+    openingLoadFailed = true;
+    $('introStartLabel').textContent = '画面准备未完成，点击重试';
+    $('introLoadLabel').textContent = `已准备 ${openingPreload.loaded} / ${INTRO_SLIDES.length} · 也可点击右上角跳过`;
+    $('introOverlay').setAttribute('aria-label', '画面准备未完成，点击重试或使用右上角跳过');
+    $('introOverlay').setAttribute('aria-disabled', 'false');
+  }
 }
 
 async function showOpeningFrame(session) {
   const slide = INTRO_SLIDES[openingIndex];
-  const image = $('introImage');
-  $('introLoading').textContent = '载入开场画面…';
-  $('introLoading').hidden = true;
-  const loadingTimer = setTimeout(() => {
-    if (currentOpening(session)) $('introLoading').hidden = false;
-  }, 400);
+  if (!currentOpening(session)) return;
+  // Reuse the decoded element itself; changing pages never assigns a new URL.
+  const image = openingPreload.images[openingIndex];
+  const previous = $('introImage');
+  image.className = 'intro-image';
+  image.style.transitionDuration = '0ms';
+  image.draggable = false;
+  if (image !== previous) {
+    previous.removeAttribute('id');
+    image.id = 'introImage';
+    previous.replaceWith(image);
+  }
   image.alt = slide.alt;
   $('introCounter').textContent = `${openingIndex + 1} / ${INTRO_SLIDES.length}`;
   $('introOverlay').setAttribute('aria-label', `开场故事，第${openingIndex + 1}张，共${INTRO_SLIDES.length}张，${slide.title}。点击屏幕继续。`);
-  const loaded = await loadOpeningImage(image, slide.src);
-  if (loaded && image.decode) await image.decode().catch(() => {});
-  clearTimeout(loadingTimer);
-  if (!currentOpening(session)) return;
-  $('introLoading').hidden = loaded;
-  if (!loaded) $('introLoading').textContent = '画面暂未载入，点击可继续';
+  void image.offsetWidth;
   image.style.transitionDuration = `${reducedMotion.matches ? 0 : 650}ms`;
   $('introOverlay').classList.add('is-playing');
   $('introOverlay').classList.remove('is-fading');
-  if (loaded) image.classList.add('is-visible');
-  preloadOpeningFrame(openingIndex + 1);
+  image.classList.add('is-visible');
 }
 
 function resetOpeningPresentation() {
@@ -183,6 +198,10 @@ function resetOpeningPresentation() {
 
 async function advanceOpening() {
   if (!openingActive || openingTransitioning) return;
+  if (!openingStarted && !openingReady) {
+    if (openingLoadFailed) prepareOpening(openingSession);
+    return;
+  }
   if (openingStarted && !openingPacer.canAdvance) return;
   const session = openingSession;
   openingTransitioning = true;
@@ -233,7 +252,7 @@ function startOpening() {
   $('introReplayExit').hidden = false;
   document.body.classList.remove('creating');
   document.body.classList.add('opening');
-  preloadOpeningFrame(0);
+  prepareOpening(openingSession);
   requestAnimationFrame(() => $('introOverlay').focus());
 }
 
@@ -249,7 +268,6 @@ function finishOpening() {
   $('introToolbar').hidden = true;
   $('introReplayExit').hidden = true;
   document.body.classList.remove('opening');
-  openingPreload = null;
   if (state.profile) {
     refreshIdentity();
     (state.scene === 'course' ? $('returnLobby') : canvas).focus({ preventScroll: true });
@@ -257,6 +275,12 @@ function finishOpening() {
 }
 
 function fitCanvas() {
+  const viewport = window.visualViewport;
+  const layout = displayLayout(Math.round(viewport?.width || window.innerWidth), Math.round(viewport?.height || window.innerHeight), landscapePreferred);
+  const root = $('gameScreen');
+  root.dataset.rotated = String(layout.rotated);
+  root.style.setProperty('--game-width', `${layout.width}px`);
+  root.style.setProperty('--game-height', `${layout.height}px`);
   const width = stage.clientWidth;
   const height = stage.clientHeight;
   scale = Math.min(width / WORLD.width, height / WORLD.height);
@@ -454,8 +478,8 @@ function teleport(destination) {
 }
 
 function pointFromEvent(event) {
-  const box = stage.getBoundingClientRect();
-  return { x: (event.clientX - box.left - offsetX) / scale, y: (event.clientY - box.top - offsetY) / scale };
+  const point = gamePoint(event);
+  return { x: (point.x - offsetX) / scale, y: (point.y - offsetY) / scale };
 }
 
 function targetAt(point) {
@@ -588,24 +612,22 @@ $('dialogClose').addEventListener('click', () => closeDialog());
 $('returnLobby').addEventListener('click', () => teleport('lobby'));
 async function changeDisplayMode() {
   try {
-    if (document.fullscreenElement || document.webkitFullscreenElement) {
-      const exit = document.exitFullscreen || document.webkitExitFullscreen;
-      await exit?.call(document);
-    } else if (touchMode()) {
-      const ready = await requestLandscape({ target: $('gameScreen'), doc: document, orientation: screen.orientation,
-        isLandscape: () => window.innerWidth > window.innerHeight });
-      if (!ready) toast('请将手机横向放置，并开启系统自动旋转。');
-    } else await $('gameScreen').requestFullscreen();
-  } catch { toast(touchMode() ? '请将手机横向放置，并开启系统自动旋转。' : '可以将浏览器窗口最大化，以获得更大的视野。'); }
+    if (!await toggleFullscreen(document)) toast('当前浏览器未提供全屏功能，可直接使用横屏布局。');
+  } catch { toast('浏览器暂未允许全屏，横屏布局仍可正常使用。'); }
+  fitCanvas();
+}
+function changeLandscape() {
+  stopMovement();
+  battleUI.stopMoving();
+  landscapePreferred = !landscapePreferred;
   fitCanvas();
 }
 $('fullscreenButton').addEventListener('click', changeDisplayMode);
-$('introLandscapeButton').addEventListener('click', changeDisplayMode);
+$('introFullscreenButton').addEventListener('click', changeDisplayMode);
+$('landscapeButton').addEventListener('click', changeLandscape);
+$('introLandscapeButton').addEventListener('click', changeLandscape);
 
 function displayModeChanged() {
-  if (!document.fullscreenElement && !document.webkitFullscreenElement) {
-    try { screen.orientation?.unlock?.(); } catch { /* The device can still rotate normally. */ }
-  }
   fitCanvas();
 }
 document.addEventListener('fullscreenchange', displayModeChanged);
@@ -677,8 +699,9 @@ document.addEventListener('keydown', event => {
 });
 document.addEventListener('keyup', event => keys.delete(event.key.toLowerCase()));
 function moveJoystick(event) {
-  const box = $('touchJoystick').getBoundingClientRect();
-  const vector = joystickVector(event.clientX - box.left - box.width / 2, event.clientY - box.top - box.height / 2, Math.max(12, (box.width - 44) / 2));
+  const box = gameRect($('touchJoystick'));
+  const point = gamePoint(event);
+  const vector = joystickVector(point.x - box.left - box.width / 2, point.y - box.top - box.height / 2, Math.max(12, (box.width - 44) / 2));
   touchVector.x = vector.x;
   touchVector.y = vector.y;
   $('joystickThumb').style.setProperty('--stick-x', `${vector.offsetX}px`);

@@ -1,3 +1,4 @@
+import { gameRect, gameViewport } from './game-viewport.js?v=20261203-preload-rotate';
 import {
   ACTIONS, createBattle, selectTarget, beginAction, currentQuestion, submitAnswer,
   continueAction, finishPlayerAction, canUseSkill, castSkill, endPlayerTurn,
@@ -158,8 +159,8 @@ export class BattleUI {
   chargeOrbs(amount) {
     if (!amount || this.reducedMotion()) return;
     const canvas = document.getElementById('worldCanvas');
-    const box = canvas.getBoundingClientRect();
-    const target = this.$('battleSkill').getBoundingClientRect();
+    const box = gameRect(canvas);
+    const target = gameRect(this.$('battleSkill'));
     const fromX = box.left + box.width * 164 / 640, fromY = box.top + box.height * 202 / 360;
     const toX = target.left + target.width / 2, toY = target.top + target.height / 2;
     const count = Math.max(2, Math.min(4, Math.ceil(amount / 10)));
@@ -290,8 +291,9 @@ export class BattleUI {
 
   positionEnemyPanel() {
     if (!this.battle) return;
-    const box = document.getElementById('worldCanvas').getBoundingClientRect();
-    const short = window.innerHeight <= 520 && window.innerWidth > window.innerHeight;
+    const box = gameRect(document.getElementById('worldCanvas'));
+    const viewport = gameViewport();
+    const short = viewport.height <= 520 && viewport.width > viewport.height;
     this.root.style.setProperty('--enemy-x', `${box.left + box.width * 464 / 640}px`);
     this.root.style.setProperty('--enemy-y', `${Math.max(short ? 78 : 142, box.top + box.height * 116 / 360 - (short ? 60 : 90))}px`);
   }

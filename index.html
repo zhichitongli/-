@@ -5,21 +5,28 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#0a1017" />
     <title>火种｜地下大厅</title>
-    <link rel="stylesheet" href="./styles.css?v=20261203-landscape" />
-    <link rel="stylesheet" href="./battle.css" />
-    <link rel="stylesheet" href="./field.css?v=20261203-landscape" />
-    <script type="module" src="./js/app.js?v=20261203-landscape"></script>
+    <link rel="stylesheet" href="./styles.css?v=20261203-preload-rotate" />
+    <link rel="stylesheet" href="./battle.css?v=20261203-preload-rotate" />
+    <link rel="stylesheet" href="./field.css?v=20261203-preload-rotate" />
+    <script type="module" src="./js/app.js?v=20261203-preload-rotate"></script>
   </head>
   <body class="opening">
     <main id="gameScreen" aria-label="地下设施游戏大厅">
       <button id="introOverlay" class="intro-screen" type="button" aria-label="点击屏幕开始游戏">
         <img id="introImage" class="intro-image" alt="" draggable="false" decoding="async" fetchpriority="high" />
-        <span id="introStartPrompt" class="intro-start-prompt"><span>点击屏幕开始游戏</span></span>
-        <span id="introLoading" class="intro-loading" role="status" hidden>载入开场画面…</span>
+        <span id="introStartPrompt" class="intro-start-prompt">
+          <span id="introStartLabel">正在准备开场</span>
+          <span class="intro-preparation">
+            <span id="introLoadTrack" class="intro-load-track" role="progressbar" aria-label="开场画面准备进度" aria-valuemin="0" aria-valuemax="12" aria-valuenow="0"><i id="introLoadProgress"></i></span>
+            <span id="introLoadLabel" role="status">准备画面 0 / 12</span>
+          </span>
+        </span>
+        <span id="introLoading" class="intro-loading" role="status" hidden></span>
         <span class="intro-chrome"><span id="introCounter">1 / 12</span><span id="introNextHint">点击屏幕继续</span></span>
       </button>
       <div id="introToolbar" class="intro-toolbar" hidden>
         <button id="introLandscapeButton" class="intro-tool mobile-only" type="button">横屏</button>
+        <button id="introFullscreenButton" class="intro-tool" type="button">全屏</button>
         <button id="introReplayExit" class="intro-tool" type="button" aria-label="跳过开场">跳过</button>
       </div>
       <div id="worldStage">
@@ -37,9 +44,14 @@
         </button>
         <div class="location-chip"><span class="location-marker" aria-hidden="true"></span><span id="locationLabel">地下设施 · 接入大厅</span></div>
         <div class="hud-actions">
+          <div class="lobby-actions">
           <button id="replayIntroButton" class="hud-button" type="button" aria-label="重播开场" title="重播开场，保留当前角色"><span class="replay-prefix">重播</span>开场</button>
           <button id="guideButton" class="hud-button" type="button">引导</button>
+          </div>
+          <div class="display-actions">
+          <button id="landscapeButton" class="hud-button mobile-only" type="button" aria-pressed="false">横屏</button>
           <button id="fullscreenButton" class="hud-button" type="button">全屏</button>
+          </div>
         </div>
       </header>
 
