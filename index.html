@@ -5,10 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#0a1017" />
     <title>火种｜地下大厅</title>
-    <link rel="stylesheet" href="./styles.css?v=20261203-preload-rotate" />
+    <link rel="stylesheet" href="./styles.css?v=20261203-deepseek-sprites" />
     <link rel="stylesheet" href="./battle.css?v=20261203-preload-rotate" />
     <link rel="stylesheet" href="./field.css?v=20261203-preload-rotate" />
-    <script type="module" src="./js/app.js?v=20261203-preload-rotate"></script>
+    <script type="module" src="./js/app.js?v=20261203-deepseek-sprites"></script>
   </head>
   <body class="opening">
     <main id="gameScreen" aria-label="地下设施游戏大厅">
@@ -106,9 +106,12 @@
       <div id="dialogOverlay" class="overlay overlay--dialog" hidden>
         <section id="dialogPanel" class="dialog-panel frame-panel" role="dialog" aria-modal="true" aria-labelledby="dialogTitle">
           <header class="dialog-heading">
+            <div class="dialog-identity">
+              <canvas id="guidePortrait" class="guide-portrait" width="64" height="80" role="img" aria-label="蓝发鲸鱼仿生智能体"></canvas>
             <div class="dialog-heading-copy">
               <span id="dialogSpeaker" class="dialog-speaker">智能体</span>
               <h2 id="dialogTitle">系统通讯</h2>
+            </div>
             </div>
             <button id="dialogClose" class="close-button" type="button">关闭</button>
           </header>

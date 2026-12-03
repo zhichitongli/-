@@ -159,7 +159,7 @@ export class FieldBattleUI extends BattleUI {
     if (!amount || this.reducedMotion()) return;
     const b = this.battle;
     const box = gameRect(document.getElementById('worldCanvas'));
-    const source = { x: box.left + box.width * (b.hero.x - b.cameraX) / 640, y: box.top + box.height * (b.hero.y - 28) / 360 };
+    const source = { x: box.left + box.width * (b.hero.x - b.cameraX) / 640, y: box.top + box.height * (b.hero.y - 42) / 360 };
     const target = gameRect(this.$('battleSkill'));
     for (let i = 0; i < Math.max(2, Math.min(4, Math.ceil(amount / 10))); i++) this.flySpark(source, { x: target.left + target.width / 2, y: target.top + target.height / 2 }, 'energy-orb', i * 65);
   }

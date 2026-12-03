@@ -1,10 +1,10 @@
-import { WORLD, COURSE_WORLD, drawLobby, drawCourse, drawPortrait } from './art.js';
+import { WORLD, COURSE_WORLD, drawLobby, drawCourse, drawPortrait, drawGuidePortrait } from './art.js?v=20261203-deepseek-sprites';
 import { validateProfile, readProfile, writeProfile, findPath, movePlayer } from './model.js';
 import { INTRO_SLIDES } from './intro-slides.js?v=20261203-preload-rotate';
-import { createCompanion, updateCompanion } from './companion.js';
+import { createCompanion, updateCompanion } from './companion.js?v=20261203-deepseek-sprites';
 import { joystickVector } from './touch.js';
-import { FieldBattleUI as BattleUI } from './field-ui.js?v=20261203-preload-rotate';
-import { BATTLE_HERO, battleTargetAt, drawBattleScene } from './battle-art.js';
+import { FieldBattleUI as BattleUI } from './field-ui.js?v=20261203-deepseek-sprites';
+import { BATTLE_HERO, battleTargetAt, drawBattleScene } from './battle-art.js?v=20261203-deepseek-sprites';
 import { IntroPacer } from './intro-pacing.js';
 import { displayLayout, toggleFullscreen } from './display-mode.js?v=20261203-preload-rotate';
 import { gamePoint, gameRect } from './game-viewport.js?v=20261203-preload-rotate';
@@ -352,6 +352,8 @@ function openDialog({ title, speaker = '智能体', paragraphs = [], actions = [
   $('dialogClose').title = '关闭';
   $('dialogTitle').textContent = title;
   $('dialogSpeaker').textContent = speaker;
+  $('guidePortrait').hidden = portal;
+  if (!portal) drawGuidePortrait($('guidePortrait'));
   $('dialogBody').replaceChildren();
   if (portal) {
     const visual = document.createElement('div'); visual.className = 'portal-preview';
@@ -485,7 +487,7 @@ function pointFromEvent(event) {
 function targetAt(point) {
   if (state.scene !== 'lobby') return null;
   if (point.x >= 278 && point.x <= 363 && point.y >= 42 && point.y <= 152) return 'door';
-  if (point.x >= 476 && point.x <= 556 && point.y >= 116 && point.y <= 203) return 'ai';
+  if (point.x >= 476 && point.x <= 556 && point.y >= 88 && point.y <= 203) return 'ai';
   return null;
 }
 

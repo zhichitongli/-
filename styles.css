@@ -332,6 +332,12 @@ h1 { margin-bottom: 8px; font-size: 28px; line-height: 1.4; letter-spacing: .055
 .gender-card[aria-pressed="true"] { background: #1a303c; border-color: #9ac5ce; color: #eceee0; box-shadow: inset 0 0 0 2px #88b8c215; }
 .gender-card[aria-pressed="true"] .selection-indicator { background: #a9d1d4; border-color: #d8e8dd; box-shadow: 0 0 0 2px #a4cdd416; }
 .gender-card[aria-pressed="true"] .portrait-frame::after { background: #9dc6ce; }
+.gender-card[data-gender="male"] { border-color: #846c48; background: linear-gradient(155deg, #3a3024, #151d24 75%); }
+.gender-card[data-gender="female"] { border-color: #76638e; background: linear-gradient(155deg, #30283e, #151d24 75%); }
+.gender-card[data-gender="male"][aria-pressed="true"] { border-color: #e1bd81; box-shadow: inset 0 0 0 2px #d7af6626; background: linear-gradient(155deg, #51412d, #19252c); }
+.gender-card[data-gender="female"][aria-pressed="true"] { border-color: #d4b0dc; box-shadow: inset 0 0 0 2px #ba92ce26; background: linear-gradient(155deg, #493554, #19252c); }
+.gender-card[data-gender="male"] .portrait-frame::after { background: #c6a366; }
+.gender-card[data-gender="female"] .portrait-frame::after { background: #b491d4; }
 .name-field label { display: block; margin-bottom: 7px; color: #c8d0cc; font-size: 16px; }
 #nameInput {
   display: block;
@@ -375,6 +381,8 @@ h1 { margin-bottom: 8px; font-size: 28px; line-height: 1.4; letter-spacing: .055
 .dialog-panel { width: min(760px, 100%); max-height: min(68cqh, 650px); padding: 23px 26px 22px; display: flex; flex-direction: column; }
 .dialog-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; margin-bottom: 16px; padding-bottom: 14px; border-bottom: 1px solid #344d5b; }
 .dialog-heading-copy { min-width: 0; }
+.dialog-identity { min-width: 0; display: flex; align-items: center; gap: 16px; }
+.guide-portrait { flex: 0 0 64px; display: block; width: 64px; height: 80px; border: 1px solid #6084a5; background: #112433; box-shadow: 0 0 18px #4173a222; }
 .dialog-speaker { display: block; margin-bottom: 5px; color: #8eb9c2; font-size: 16px; letter-spacing: .1em; }
 .dialog-heading h2 { margin: 0; font-size: 23px; font-weight: 600; line-height: 1.5; color: #e2e4d8; overflow-wrap: anywhere; }
 .close-button { flex: 0 0 auto; margin-top: 2px; min-height: 38px; padding: 4px 12px; }
@@ -547,4 +555,12 @@ body.battling .lobby-actions { display: none; }
 @container game (max-height: 520px) and (max-width: 800px) {
   .hud { grid-template-columns: minmax(0, 1fr) auto; }
   .location-chip { display: none; }
+}
+@container game (max-width: 480px) {
+  .dialog-identity { gap: 12px; }
+  .guide-portrait { flex-basis: 56px; width: 56px; height: 70px; }
+}
+@container game (max-height: 520px) and (orientation: landscape) {
+  .guide-portrait { flex-basis: 48px; width: 48px; height: 60px; }
+  .dialog-identity { gap: 12px; }
 }

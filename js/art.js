@@ -32,6 +32,12 @@ let lobbyBackground = null;
 let courseBackground = null;
 let props = null;
 const characterCache = new Map();
+let guideCache = null;
+const whaleCache = new Map();
+const HERO_COLORS = {
+  male: { coat: '#bc9257', shade: '#806446', light: '#edc489', trim: '#e3d6b9', hair: '#3c3038', hairLight: '#775864', hairShade: '#292630' },
+  female: { coat: '#9066a6', shade: '#604c7d', light: '#cc9bc5', trim: '#f2d8d2', hair: '#bfc4df', hairLight: '#f0e8f2', hairShade: '#7b82ac' }
+};
 
 function surface(width, height) {
   const canvas = typeof document !== 'undefined'
@@ -291,7 +297,7 @@ function buildProps() {
   const b = bench.ctx;
   b.save();
   b.translate(0, 24);
-  // The existing ring-shaped guide is now mounted on the right workbench.
+  // The guide's humanoid projection rises from this compact workbench.
   box(b, 10, 19, 59, 7, C.black);
   box(b, 11, 20, 58, 3, '#53616a');
   polygon(b, [[8, 22], [67, 22], [73, 31], [5, 31]], C.bevel);
@@ -306,10 +312,9 @@ function buildProps() {
   box(b, 35, 46, 7, 1, C.muted);
   box(b, 24, 51, 27, 1, C.outline);
   box(b, 35, 53, 7, 1, C.muted);
-  box(b, 36, 13, 8, 12, C.outline);
-  box(b, 38, 15, 4, 9, C.bevel);
-  box(b, 29, 23, 23, 2, C.edge);
-  lens(b, 40, 5, 13);
+  ellipse(b, 40, 23, 20, 4, '#101e2c');
+  ellipse(b, 40, 22, 17, 3, '#567dc0', 1);
+  box(b, 28, 22, 25, 1, '#8bc6eb');
   plate(b, 45, 21, 13, 6, '#2e3f4a');
   line(b, 35, 27, 42, 27, C.pale);
   box(b, 35, 26, 2, 3, C.edge);
@@ -336,7 +341,8 @@ function buildProps() {
   return { bench: bench.canvas, crates: crates.canvas };
 }
 
-function bodyFront(ctx, frame, back) {
+function bodyFront(ctx, frame, back, female) {
+  const p = HERO_COLORS[female ? 'female' : 'male'];
   const leftFoot = frame ? 23 : 24, rightFoot = frame ? 24 : 23;
   box(ctx, 5, 18, 3, leftFoot - 17, C.outline);
   box(ctx, 9, 18, 3, rightFoot - 17, C.outline);
@@ -347,61 +353,74 @@ function bodyFront(ctx, frame, back) {
   box(ctx, 5, leftFoot, 3, 1, C.boot);
   box(ctx, 10, rightFoot, 2, 1, '#3a4650');
   polygon(ctx, [[5, 10], [11, 10], [13, 12], [14, 18], [12, 20], [4, 20], [2, 18], [3, 12]], C.outline);
-  box(ctx, 4, 12, 8, 7, C.cloth);
-  box(ctx, 4, 12, 2, 5, '#50616e');
-  box(ctx, 6, 17, 6, 2, '#303f4d');
+  box(ctx, 4, 12, 8, 7, p.coat);
+  box(ctx, 4, 12, 2, 5, p.shade);
+  box(ctx, 6, 17, 6, 2, p.shade);
+  box(ctx, 10, 13, 2, 4, p.light);
   const arm = frame ? 1 : 0;
-  box(ctx, 3, 12 + arm, 2, 5, '#41515e');
+  box(ctx, 3, 12 + arm, 2, 5, p.shade);
   box(ctx, 3, 17 + arm, 2, 2, C.skinShade);
-  box(ctx, 12, 13 - arm, 2, 4, '#2d3c49');
+  box(ctx, 12, 13 - arm, 2, 4, p.coat);
   box(ctx, 12, 17 - arm, 2, 2, C.skin);
-  box(ctx, 3, 16 + arm, 2, 1, C.clothLight);
-  box(ctx, 12, 16 - arm, 2, 1, '#516573');
+  box(ctx, 3, 16 + arm, 2, 1, p.trim);
+  box(ctx, 12, 16 - arm, 2, 1, p.trim);
   if (back) {
-    box(ctx, 5, 13, 6, 1, '#566774');
+    box(ctx, 5, 13, 6, 1, p.light);
     box(ctx, 8, 14, 1, 4, '#344452');
   } else {
     box(ctx, 8, 12, 1, 6, '#182935');
-    box(ctx, 9, 13, 1, 4, '#637782');
-    box(ctx, 5, 10, 3, 2, C.clothLight);
-    box(ctx, 9, 10, 3, 2, '#839097');
+    box(ctx, 9, 13, 1, 4, p.light);
+    box(ctx, 5, 10, 3, 2, p.trim);
+    box(ctx, 9, 10, 3, 2, p.trim);
     box(ctx, 8, 10, 1, 2, C.outline);
   }
 }
 
 function headFront(ctx, female, back) {
+  const p = HERO_COLORS[female ? 'female' : 'male'];
   const outline = female
     ? [[5, 0], [10, 0], [10, 1], [12, 1], [12, 2], [13, 2], [13, 10], [12, 10], [12, 12], [10, 12], [10, 10], [5, 10], [5, 12], [3, 12], [3, 10], [2, 10], [2, 3], [3, 3], [3, 1], [5, 1]]
     : [[5, 0], [10, 0], [10, 1], [12, 1], [12, 3], [13, 3], [13, 8], [12, 8], [12, 9], [4, 9], [4, 8], [3, 8], [3, 3], [4, 3], [4, 1], [5, 1]];
   polygon(ctx, outline, C.outline);
-  box(ctx, female ? 3 : 4, 3, female ? 9 : 8, female ? 7 : 5, C.hair);
-  box(ctx, 5, 1, 5, 2, '#34424e');
-  box(ctx, 4, 3, 2, 1, C.hairLight);
-  box(ctx, 9, 2, 2, 1, C.hairLight);
+  if (female) {
+    if (back) polygon(ctx, [[3, 3], [12, 3], [14, 9], [14, 18], [12, 20], [10, 18], [5, 19], [2, 17], [2, 8]], C.outline);
+    else {
+      polygon(ctx, [[3, 3], [5, 4], [5, 17], [4, 19], [2, 17], [2, 8]], C.outline);
+      polygon(ctx, [[11, 4], [13, 4], [14, 9], [14, 18], [12, 20], [11, 17]], C.outline);
+    }
+    box(ctx, 3, 5, 10, back ? 13 : 4, p.hairShade);
+  }
+  box(ctx, female ? 3 : 4, 3, female ? 9 : 8, female ? 7 : 5, p.hair);
+  box(ctx, 5, 1, 5, 2, p.hairShade);
+  box(ctx, 4, 3, 2, 1, p.hairLight);
+  box(ctx, 9, 2, 2, 1, p.hairLight);
   if (back) {
-    box(ctx, 5, 4, 6, 4, '#2b3844');
-    box(ctx, 8, 3, 1, 5, C.hair);
-    box(ctx, 5, 8, 5, 1, '#15222d');
+    box(ctx, 5, 4, 6, female ? 13 : 4, p.hairShade);
+    box(ctx, 8, 3, 1, female ? 14 : 5, p.hair);
+    box(ctx, 5, female ? 17 : 8, 5, 1, p.hairShade);
     if (female) {
-      box(ctx, 3, 9, 2, 2, '#33414c');
-      box(ctx, 10, 9, 2, 2, '#33414c');
-      box(ctx, 6, 10, 4, 1, '#77858d');
+      box(ctx, 3, 7, 2, 10, p.hair);
+      box(ctx, 10, 6, 2, 11, p.hair);
+      box(ctx, 5, 5, 1, 10, p.hairLight);
+      box(ctx, 11, 9, 1, 7, p.hairLight);
+      box(ctx, 6, 15, 4, 1, p.hair);
     }
   } else {
     box(ctx, 5, 4, 6, 5, C.skin);
     box(ctx, 5, 7, 1, 2, C.skinShade);
     box(ctx, 6, 9, 4, 1, C.skinShade);
-    box(ctx, 4, 4, female ? 4 : 3, 2, C.hair);
-    box(ctx, 8, 3, 4, 2, C.hair);
-    box(ctx, female ? 7 : 6, 5, 1, 1, C.hair);
+    box(ctx, 4, 4, female ? 4 : 3, 2, p.hair);
+    box(ctx, 8, 3, 4, 2, p.hair);
+    box(ctx, female ? 7 : 6, 5, 1, 1, p.hair);
     box(ctx, 6, 6, 1, 1, '#35434b');
     box(ctx, 10, 6, 1, 1, '#35434b');
     box(ctx, 8, 8, 1, 1, '#8e8981');
     if (female) {
-      box(ctx, 3, 7, 2, 4, C.hair);
-      box(ctx, 11, 6, 2, 5, C.hair);
-      box(ctx, 3, 9, 1, 1, C.hairLight);
-      box(ctx, 12, 9, 1, 1, '#3b4853');
+      box(ctx, 3, 7, 2, 10, p.hair);
+      box(ctx, 12, 6, 2, 12, p.hair);
+      box(ctx, 3, 9, 1, 6, p.hairLight);
+      box(ctx, 12, 9, 1, 7, p.hairShade);
+      box(ctx, 12, 7, 2, 1, '#edc98c');
     } else {
       box(ctx, 4, 6, 1, 2, C.skinShade);
       box(ctx, 11, 6, 1, 2, C.skinShade);
@@ -410,39 +429,45 @@ function headFront(ctx, female, back) {
 }
 
 function sideCharacter(ctx, female, frame) {
+  const p = HERO_COLORS[female ? 'female' : 'male'];
+  if (female) {
+    polygon(ctx, [[4, 3], [8, 4], [9, 14], [7, 19], [3, 20], [2, 17], [3, 7]], C.outline);
+    box(ctx, 3, 6, 4, 12, p.hairShade);
+  }
   const frontX = frame ? 8 : 9, rearX = frame ? 5 : 6;
   box(ctx, rearX, 18, 3, 6, C.outline);
   box(ctx, rearX + 1, 19, 2, 4, '#2d3d4a');
   box(ctx, rearX - 1, 23, 5, 2, C.outline);
   box(ctx, frontX, 18, 3, 7, C.outline);
-  box(ctx, frontX, 19, 2, 5, C.cloth);
+  box(ctx, frontX, 19, 2, 5, '#485563');
   box(ctx, frontX, 24, 5, 2, C.outline);
   box(ctx, frontX + 1, 24, 3, 1, '#47555f');
   polygon(ctx, [[6, 10], [10, 10], [12, 12], [12, 19], [5, 20], [4, 17], [5, 12]], C.outline);
-  box(ctx, 6, 12, 5, 7, C.cloth);
-  box(ctx, 10, 12, 1, 6, '#637681');
-  box(ctx, 6, 11, 5, 1, C.clothLight);
+  box(ctx, 6, 12, 5, 7, p.coat);
+  box(ctx, 10, 12, 1, 6, p.light);
+  box(ctx, 6, 11, 5, 1, p.trim);
   const armY = frame ? 13 : 12;
-  box(ctx, 6, armY, 3, 6, '#52636f');
-  box(ctx, 6, armY + 5, 3, 1, C.clothLight);
+  box(ctx, 6, armY, 3, 6, p.shade);
+  box(ctx, 6, armY + 5, 3, 1, p.trim);
   box(ctx, 6, armY + 6, 2, 2, C.skinShade);
   polygon(ctx, female
     ? [[5, 0], [10, 0], [10, 1], [12, 1], [12, 4], [13, 5], [13, 8], [11, 9], [11, 11], [9, 11], [9, 10], [4, 11], [3, 9], [3, 3], [4, 1]]
     : [[5, 0], [10, 0], [10, 1], [12, 1], [12, 4], [13, 5], [13, 8], [11, 9], [10, 10], [5, 9], [4, 7], [3, 5], [4, 2]], C.outline);
-  box(ctx, 5, 2, 7, 5, C.hair);
-  box(ctx, 5, 1, 5, 2, '#35434e');
-  box(ctx, 4, 3, 2, 1, C.hairLight);
+  box(ctx, 5, 2, 7, 5, p.hair);
+  box(ctx, 5, 1, 5, 2, p.hairShade);
+  box(ctx, 4, 3, 2, 1, p.hairLight);
   box(ctx, 8, 4, 4, 5, C.skin);
   box(ctx, 12, 6, 1, 2, C.skin);
   box(ctx, 10, 5, 1, 1, '#35434b');
   box(ctx, 8, 5, 1, 3, C.skinShade);
   box(ctx, 9, 9, 2, 1, C.skinShade);
-  box(ctx, 5, 3, female ? 5 : 4, 3, C.hair);
-  box(ctx, 10, 3, 2, 1, C.hair);
+  box(ctx, 5, 3, female ? 5 : 4, 3, p.hair);
+  box(ctx, 10, 3, 2, 1, p.hair);
   if (female) {
-    box(ctx, 4, 6, 4, 4, C.hair);
-    box(ctx, 4, 9, 2, 2, '#34424d');
-    box(ctx, 6, 8, 1, 2, '#46535d');
+    box(ctx, 3, 6, 4, 12, p.hair);
+    box(ctx, 3, 10, 1, 7, p.hairLight);
+    box(ctx, 6, 8, 1, 9, p.hairShade);
+    box(ctx, 6, 8, 2, 1, '#edc98c');
   }
 }
 
@@ -458,7 +483,7 @@ function characterSprite(gender, direction, frame) {
     sideCharacter(ctx, female, frame);
     ctx.restore();
   } else {
-    bodyFront(ctx, frame, dir === 'up');
+    bodyFront(ctx, frame, dir === 'up', female);
     headFront(ctx, female, dir === 'up');
   }
   characterCache.set(key, canvas);
@@ -473,9 +498,9 @@ export function drawCharacter(ctx, x, y, gender, direction = 'down', walkPhase =
   ctx.save();
   ctx.imageSmoothingEnabled = false;
   ctx.globalAlpha = 0.55;
-  ellipse(ctx, x, y - 1, 7, 2, C.black);
+  ellipse(ctx, x, y - 1, 11, 3, C.black);
   ctx.globalAlpha = 1;
-  ctx.drawImage(characterSprite(gender, direction, frame), x - 8, y - 26);
+  ctx.drawImage(characterSprite(gender, direction, frame), x - 12, y - 39, 24, 39);
   ctx.restore();
 }
 
@@ -500,24 +525,127 @@ function interaction(ctx, target, nearest, hovered, time) {
   ctx.restore();
 }
 
-export function drawCompanion(ctx, companion, time = 0) {
+function whaleSprite(frame = 0) {
+  if (whaleCache.has(frame)) return whaleCache.get(frame);
+  const { canvas, ctx: c } = surface(34, 26);
+  const blue = '#5574f0', dark = '#344fb0', light = '#99baff';
+  polygon(c, [[1, 9], [4, 5], [10, 3], [17, 3], [22, 6], [25, 11], [26, 8], [25, 4], [26, 1], [29, 4], [31, 3], [33, 1], [33, 6], [30, 10], [29, 16], [25, 20], [19, 23], [10, 23], [4, 20], [1, 16]], '#172c51');
+  polygon(c, [[2, 10], [5, 6], [11, 4], [18, 5], [23, 9], [25, 14], [27, 12], [28, 8], [26, 4], [29, 6], [32, 4], [31, 7], [28, 10], [28, 16], [24, 19], [18, 22], [10, 22], [5, 19], [2, 15]], blue);
+  polygon(c, [[3, 13], [6, 16], [11, 19], [19, 20], [25, 17], [23, 20], [18, 22], [10, 22], [5, 19]], dark);
+  polygon(c, [[3, 11], [6, 11], [10, 13], [13, 16], [17, 18], [22, 19], [18, 20], [11, 20], [7, 18], [4, 15]], '#f0f5ec');
+  line(c, 6, 6, 12, 5, light);
+  box(c, 4, 8, 2, 1, '#7a9cf7');
+  polygon(c, [[13, 16], [17, 17], [18 + frame, 21], [15, 24], [12, 21]], dark);
+  polygon(c, [[14, 16], [16, 18], [16 + frame, 21], [14, 22], [13, 20]], blue);
+  box(c, 7, 8, 3, 3, '#eff5ff');
+  box(c, 7, 9, 1, 2, '#142b55');
+  box(c, 8, 8, 1, 1, '#ffffff');
+  box(c, 4, 13, 2, 1, '#c9ddf0');
+  box(c, 24, 16, 3, 1, '#7694fa');
+  whaleCache.set(frame, canvas);
+  return canvas;
+}
+
+function guideSprite() {
+  if (guideCache) return guideCache;
+  const { canvas, ctx: c } = surface(48, 64);
+  const outline = '#14233d', blue = '#4565ae', light = '#7faee8', white = '#e1eced';
+  // Whale tail, long blue hair and fins establish the shared DeepSeek motif.
+  polygon(c, [[34, 46], [39, 45], [42, 40], [40, 35], [44, 36], [47, 32], [47, 40], [44, 44], [43, 51], [37, 55], [33, 53]], outline);
+  polygon(c, [[35, 47], [40, 47], [43, 42], [43, 39], [46, 36], [46, 40], [42, 46], [41, 50], [37, 53], [34, 52]], blue);
+  polygon(c, [[11, 12], [36, 12], [41, 25], [42, 45], [37, 52], [30, 51], [22, 49], [11, 51], [5, 46], [6, 28]], outline);
+  polygon(c, [[10, 18], [37, 18], [39, 34], [38, 45], [35, 49], [28, 47], [16, 47], [9, 49], [7, 44], [8, 30]], '#304779');
+  polygon(c, [[8, 26], [13, 22], [14, 40], [11, 46], [8, 43]], light);
+  polygon(c, [[35, 23], [38, 28], [39, 42], [35, 47], [33, 42]], '#75a6dd');
+  box(c, 11, 30, 2, 12, '#5685c5');
+  box(c, 35, 31, 1, 11, '#b0d8e8');
+  // Boots, uniform and a white apron keep the silhouette readable at game size.
+  box(c, 15, 56, 6, 6, outline); box(c, 27, 56, 6, 6, outline);
+  box(c, 15, 57, 5, 3, '#b9d0dc'); box(c, 28, 57, 4, 3, '#b9d0dc');
+  box(c, 13, 61, 9, 2, '#0b1526'); box(c, 27, 61, 9, 2, '#0b1526');
+  polygon(c, [[17, 33], [31, 33], [34, 39], [37, 54], [33, 60], [15, 60], [10, 55], [14, 39]], outline);
+  polygon(c, [[17, 35], [30, 35], [32, 43], [35, 55], [31, 58], [17, 58], [12, 55], [16, 43]], '#34518c');
+  polygon(c, [[18, 38], [29, 38], [29, 45], [32, 54], [28, 57], [19, 57], [16, 54], [19, 45]], white);
+  box(c, 18, 54, 12, 2, '#a8c5d5');
+  for (const x of [14, 19, 24, 29, 33]) box(c, x, 57, 3, 2, '#c4d8e1');
+  polygon(c, [[14, 35], [18, 36], [17, 42], [12, 44], [9, 40]], white);
+  polygon(c, [[30, 36], [34, 35], [39, 38], [37, 42], [32, 41]], white);
+  box(c, 9, 42, 4, 4, '#efd4bb');
+  polygon(c, [[36, 39], [40, 36], [43, 36], [44, 39], [40, 42], [37, 42]], '#efd4bb');
+  box(c, 40, 35, 2, 3, '#f9e6d2');
+  polygon(c, [[18, 34], [24, 38], [29, 34], [29, 39], [24, 41], [18, 38]], '#f4f2e6');
+  polygon(c, [[20, 37], [24, 39], [27, 37], [28, 41], [24, 40], [20, 41]], blue);
+  box(c, 23, 39, 2, 4, '#203c70');
+  c.drawImage(whaleSprite(), 0, 0, 34, 26, 20, 47, 8, 6);
+  // Face with large cyan eyes, framed by the longer stepped fringe.
+  polygon(c, [[13, 13], [34, 13], [37, 20], [35, 29], [30, 34], [18, 34], [12, 29], [10, 21]], outline);
+  polygon(c, [[14, 16], [32, 16], [35, 21], [33, 28], [29, 32], [19, 32], [14, 28], [12, 21]], '#efd9c7');
+  box(c, 16, 22, 5, 6, outline); box(c, 28, 22, 5, 6, outline);
+  box(c, 17, 23, 3, 4, '#56acdf'); box(c, 29, 23, 3, 4, '#56acdf');
+  box(c, 17, 22, 2, 2, '#f7f7ed'); box(c, 29, 22, 2, 2, '#f7f7ed');
+  box(c, 18, 26, 2, 1, '#b0e9ee'); box(c, 30, 26, 2, 1, '#b0e9ee');
+  box(c, 15, 28, 3, 1, '#d9a7a7'); box(c, 31, 28, 3, 1, '#d9a7a7');
+  box(c, 23, 30, 3, 1, '#af838a');
+  polygon(c, [[7, 18], [9, 10], [15, 6], [25, 5], [34, 7], [39, 13], [40, 21], [36, 25], [33, 18], [29, 14], [28, 21], [25, 18], [23, 12], [20, 18], [16, 21], [14, 17], [11, 25], [7, 24]], outline);
+  polygon(c, [[9, 17], [11, 11], [16, 8], [25, 7], [33, 9], [37, 14], [38, 20], [36, 21], [33, 16], [29, 11], [27, 17], [24, 11], [22, 10], [19, 16], [16, 18], [14, 14], [12, 20], [9, 22]], blue);
+  line(c, 13, 12, 19, 9, '#6b91cd'); line(c, 29, 9, 35, 13, '#8bb7e5');
+  box(c, 10, 18, 2, 11, '#456caa'); box(c, 36, 21, 2, 9, '#5d8ec5');
+  // Ear fins, white headband and a small blue bow echo the supplied persona.
+  polygon(c, [[8, 19], [4, 18], [0, 22], [5, 25], [9, 24]], outline);
+  polygon(c, [[7, 20], [4, 20], [2, 22], [6, 23], [8, 22]], '#7698cf');
+  polygon(c, [[38, 19], [43, 18], [47, 21], [44, 25], [39, 24]], outline);
+  polygon(c, [[39, 20], [43, 20], [45, 21], [43, 23], [39, 22]], '#7698cf');
+  for (const [x, y, w] of [[12, 6, 4], [16, 4, 4], [20, 3, 5], [25, 4, 5], [30, 6, 4], [34, 9, 3]]) {
+    box(c, x - 1, y - 1, w + 2, 5, outline);
+    box(c, x, y, w, 3, white);
+    box(c, x, y + 3, w, 1, '#9cb8d4');
+  }
+  polygon(c, [[36, 15], [41, 12], [43, 17], [39, 19], [44, 21], [40, 24], [36, 20]], '#152f60');
+  box(c, 37, 17, 4, 3, '#739cdb');
+  guideCache = canvas;
+  return canvas;
+}
+
+export function drawGuidePortrait(canvas) {
+  const c = canvas?.getContext?.('2d');
+  if (!c) return;
+  c.save(); c.imageSmoothingEnabled = false;
+  c.clearRect(0, 0, canvas.width, canvas.height);
+  box(c, 0, 0, canvas.width, canvas.height, '#112433');
+  for (let y = 7; y < canvas.height; y += 7) box(c, 4, y, canvas.width - 8, 1, '#19364a');
+  const scale = Math.max(1, Math.floor(Math.min(canvas.width / 48, canvas.height / 64)));
+  const x = Math.floor((canvas.width - 48 * scale) / 2), y = Math.floor((canvas.height - 64 * scale) / 2);
+  c.drawImage(guideSprite(), x, y, 48 * scale, 64 * scale);
+  box(c, 3, 3, 6, 1, '#80b5d6'); box(c, 3, 3, 1, 6, '#80b5d6');
+  box(c, canvas.width - 9, canvas.height - 4, 6, 1, '#80b5d6');
+  c.restore();
+}
+
+function drawGuide(ctx, x, feet, time) {
+  const bob = Math.round(Math.sin(time * 1.8));
+  ctx.save(); ctx.imageSmoothingEnabled = false;
+  ctx.globalAlpha = .22;
+  polygon(ctx, [[x - 16, feet], [x - 10, feet - 25], [x + 10, feet - 25], [x + 16, feet]], '#71a9e5');
+  ctx.globalAlpha = .97;
+  ctx.drawImage(guideSprite(), Math.round(x - 24), Math.round(feet - 64 + bob));
+  ctx.globalAlpha = .22;
+  box(ctx, x - 14, feet - 17 + Math.floor(time * 3) % 14, 28, 1, '#b0dce8');
+  ctx.restore();
+}
+
+export function drawCompanion(ctx, companion, time = 0, direction = 'left') {
   if (!companion) return;
   const x = Math.round(companion.x);
   const ground = Math.round(companion.y);
-  const y = ground - 14 + Math.round(Math.sin(time * 2.4));
+  const y = ground - 32 + Math.round(Math.sin(time * 2.4) * 2);
   ctx.save();
   ctx.globalAlpha = 0.45;
-  ellipse(ctx, x, ground + 1, 5, 2, C.black);
+  ellipse(ctx, x, ground + 1, 9, 2, C.black);
   ctx.globalAlpha = 1;
-  ellipse(ctx, x, y, 6, 5, C.outline);
-  ellipse(ctx, x, y, 5, 4, C.bevel);
-  ellipse(ctx, x, y, 3, 3, C.white, 1);
-  ellipse(ctx, x, y, 1, 1, C.black);
-  box(ctx, x - 8, y, 3, 2, C.outline);
-  box(ctx, x + 6, y, 3, 2, C.outline);
-  box(ctx, x - 7, y + 1, 2, 1, C.cyanDim);
-  box(ctx, x + 6, y + 1, 2, 1, C.cyanDim);
-  box(ctx, x - 1, y + 5, 2, 2, C.cyanDim);
+  ctx.translate(x, y);
+  if (direction === 'right') ctx.scale(-1, 1);
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(whaleSprite(Math.floor(time * 3) % 2), -15, 0, 30, 24);
   ctx.restore();
 }
 
@@ -557,13 +685,13 @@ export function drawLobby(ctx, state = {}, timeSeconds = 0) {
   // Ground-contact y establishes all occlusion, including walking behind props.
   const actors = [
     { y: 197, draw: () => {
+      drawGuide(ctx, 516, 156, time);
       ctx.drawImage(props.bench, 476, 110);
-      box(ctx, 516 + Math.round(Math.cos(time * 0.32) * 5), 139 + Math.round(Math.sin(time * 0.32) * 5), 1, 1, C.cyanDim);
     } },
     { y: 316, draw: () => ctx.drawImage(props.crates, 77, 258) },
     { y: player.y, draw: () => drawCharacter(ctx, player.x, player.y, player.gender, player.direction, player.moving ? (player.walkPhase ?? time * 6) : 0) }
   ];
-  if (state.companion) actors.push({ y: state.companion.y, draw: () => drawCompanion(ctx, state.companion, time) });
+  if (state.companion) actors.push({ y: state.companion.y, draw: () => drawCompanion(ctx, state.companion, time, player.direction) });
   actors.sort((a, b) => a.y - b.y);
   for (const actor of actors) actor.draw();
   // Slow currents are a handful of pixels, not a whole-screen flashing effect.
@@ -626,7 +754,7 @@ export function drawCourse(ctx, state = {}, timeSeconds = 0) {
   box(ctx, 316, 220 + tile * 22, 8, 1, '#3c6472');
   if (!state.hideParty) {
     const party = [{ y: player.y, draw: () => drawCharacter(ctx, player.x, player.y, player.gender, player.direction, player.moving ? (player.walkPhase ?? time * 6) : 0) }];
-    if (state.companion) party.push({ y: state.companion.y, draw: () => drawCompanion(ctx, state.companion, time) });
+    if (state.companion) party.push({ y: state.companion.y, draw: () => drawCompanion(ctx, state.companion, time, player.direction) });
     party.sort((a, b) => a.y - b.y);
     for (const member of party) member.draw();
   }
@@ -641,12 +769,13 @@ export function drawPortrait(canvas, gender) {
   ctx.save();
   ctx.imageSmoothingEnabled = false;
   ctx.clearRect(0, 0, width, height);
-  box(ctx, 0, 0, width, height, '#101c27');
+  const female = gender === 'female';
+  box(ctx, 0, 0, width, height, female ? '#241e37' : '#2c271f');
   box(ctx, 0, height - 3, width, 3, '#253b49');
-  const scale = Math.max(1, Math.floor(Math.min(width / 23, height / 33)));
+  const scale = Math.max(1, Math.floor(Math.min(width / 20, height / 30)));
   const center = Math.floor(width / 2);
   const feet = Math.min(height - 5, Math.floor((height + 26 * scale) / 2));
-  for (let y = 7; y < height - 6; y += 8) box(ctx, 5, y, width - 10, 1, '#162733');
+  for (let y = 7; y < height - 6; y += 8) box(ctx, 5, y, width - 10, 1, female ? '#382c4a' : '#423724');
   ctx.globalAlpha = 0.4;
   ellipse(ctx, center, feet - 12 * scale, 9 * scale, 13 * scale, '#29404d');
   ctx.globalAlpha = 1;

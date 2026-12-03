@@ -1,4 +1,4 @@
-import { drawCharacter, drawCompanion } from './art.js';
+import { drawCharacter, drawCompanion } from './art.js?v=20261203-deepseek-sprites';
 import { FIELD, inAttackRange } from './battle.js';
 
 export const BATTLE_HERO = Object.freeze({ x: FIELD.spawnX, y: FIELD.laneY });
@@ -180,20 +180,20 @@ export function drawBattleScene(c, state, b, time, effect) {
   }
   c.save(); c.globalAlpha=b.hero.hp>0||b.phase==='settling'||b.phase==='finished'?1:.5;
   c.translate(Math.round(heroX),hy); c.scale(2,2); drawCharacter(c,0,0,state.player.gender,basic||skill?'right':b.hero.direction,b.hero.moving?state.player.walkPhase:basic?p*7:0); c.restore();
-  if(state.companion){c.save();c.translate(Math.round(hx+(state.companion.x-state.player.x)*2+lunge*.8),Math.round(hy+(state.companion.y-state.player.y)*2));drawCompanion(c,{x:0,y:0},time);c.restore();}
+  if(state.companion){c.save();c.translate(Math.round(hx+(state.companion.x-state.player.x)*2+lunge*.8),Math.round(hy+(state.companion.y-state.player.y)*2));c.scale(1.25,1.25);drawCompanion(c,{x:0,y:0},time,b.hero.direction);c.restore();}
   if(basic){
-    if(p>.18&&p<.7){const a=-1.8+smooth(.2,.6,p)*3.7,r=effect.action==='heavy'?48:36;line(c,heroX+13,hy-28,heroX+13+Math.cos(a)*r,hy-28+Math.sin(a)*r,'#d7a65e',5);line(c,heroX+13,hy-28,heroX+13+Math.cos(a)*r,hy-28+Math.sin(a)*r,'#fff2c9',2);}
+    if(p>.18&&p<.7){const a=-1.8+smooth(.2,.6,p)*3.7,r=effect.action==='heavy'?48:36;line(c,heroX+16,hy-42,heroX+16+Math.cos(a)*r,hy-42+Math.sin(a)*r,'#d7a65e',5);line(c,heroX+16,hy-42,heroX+16+Math.cos(a)*r,hy-42+Math.sin(a)*r,'#fff2c9',2);}
     if(effect.damage>0&&p>.35&&p<.7){const r=(effect.action==='heavy'?40:26)*Math.sin((p-.35)/.35*Math.PI);line(c,ex-r,ey-42-r,ex+r,ey-42+r,'#fff0c7',2);line(c,ex-r,ey-42+r,ex+r,ey-42-r,'#e6b682',2);}
     if(p>.38)text(c,effect.damage?String(effect.damage):'未命中',ex,ey-source.height*2,(p-.38)/.62,'#ffedb8',effect.action==='heavy');
-    if(effect.energyGained&&p>.12&&p<.7)text(c,`+${effect.energyGained} 能量`,hx,hy-65,(p-.12)/.58,'#ddc3ff');
+    if(effect.energyGained&&p>.12&&p<.7)text(c,`+${effect.energyGained} 能量`,hx,hy-91,(p-.12)/.58,'#ddc3ff');
     if(effect.resistanceReduction&&p>.5)text(c,`抗性 −${effect.resistanceReduction}`,ex,ey-15,(p-.5)/.5,'#b6d5bd');
   }
-  if(skill){skillEffect(c,heroX,hy,ex,ey,p);if(p>.4){text(c,String(effect.damage),ex,ey-source.height*2-10,(p-.4)/.6,'#ffeab3',true);if(effect.healing)text(c,`+${effect.healing}`,hx,hy-65,(p-.4)/.6,'#b3edbc');}}
+  if(skill){skillEffect(c,heroX,hy,ex,ey,p);if(p>.4){text(c,String(effect.damage),ex,ey-source.height*2-10,(p-.4)/.6,'#ffeab3',true);if(effect.healing)text(c,`+${effect.healing}`,hx,hy-91,(p-.4)/.6,'#b3edbc');}}
   if(impact){
     if(enemy.pattern==='beam'&&p<.45)line(c,ex-12,ey-48,target,hy-24,'#ebb1ec',5*(1-p));
     if(enemy.pattern==='jump'&&p<.5){ring(c,target,hy,18+p*72,5+p*17,'#ffd188',2);for(let i=0;i<8;i++){const a=i*Math.PI/4;px(c,target+Math.cos(a)*p*90,hy+Math.sin(a)*p*30-10,3,3,'#c9a165');}}
-    if(effect.defended&&p<.75)ring(c,heroX+13,hy-26,21,34,'#bde7c0',2);
-    if(p>.1)text(c,effect.dodged?'闪避':`−${effect.damage}`,heroX,hy-65,(p-.1)/.9,effect.dodged?'#d2efc2':effect.defended?'#c8e8c7':'#efb399');
+    if(effect.defended&&p<.75)ring(c,heroX+13,hy-39,26,44,'#bde7c0',2);
+    if(p>.1)text(c,effect.dodged?'闪避':`−${effect.damage}`,heroX,hy-91,(p-.1)/.9,effect.dodged?'#d2efc2':effect.defended?'#c8e8c7':'#efb399');
   }
   c.restore();
 }

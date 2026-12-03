@@ -1,13 +1,13 @@
 import { clampToBounds, isWalkable } from './model.js';
 
 const offsets = {
-  up: { x: 20, y: 12 }, down: { x: 20, y: -10 },
-  left: { x: 22, y: 4 }, right: { x: -22, y: 4 }
+  up: { x: 28, y: 16 }, down: { x: 28, y: -12 },
+  left: { x: 28, y: 4 }, right: { x: -28, y: 4 }
 };
 
 export function createCompanion(player, world) {
   const offset = offsets[player.direction] || offsets.down;
-  const choices = [offset, { x: -offset.x, y: offset.y }, { x: 20, y: 14 }, { x: -20, y: 14 }, { x: 20, y: -14 }, { x: -20, y: -14 }, { x: 0, y: 0 }];
+  const choices = [offset, { x: -offset.x, y: offset.y }, { x: 28, y: 18 }, { x: -28, y: 18 }, { x: 28, y: -18 }, { x: -28, y: -18 }, { x: 0, y: 0 }];
   for (const choice of choices) {
     const target = clampToBounds(player.x + choice.x, player.y + choice.y, world, 4);
     if (isWalkable(target.x, target.y, world, 4)) return target;
