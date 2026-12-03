@@ -32,7 +32,6 @@ let lobbyBackground = null;
 let courseBackground = null;
 let props = null;
 const characterCache = new Map();
-let guideCache = null;
 const whaleCache = new Map();
 const HERO_COLORS = {
   male: { coat: '#bc9257', shade: '#806446', light: '#edc489', trim: '#e3d6b9', hair: '#3c3038', hairLight: '#775864', hairShade: '#292630' },
@@ -546,93 +545,6 @@ function whaleSprite(frame = 0) {
   return canvas;
 }
 
-function guideSprite() {
-  if (guideCache) return guideCache;
-  const { canvas, ctx: c } = surface(48, 64);
-  const outline = '#14233d', blue = '#4565ae', light = '#7faee8', white = '#e1eced';
-  // Whale tail, long blue hair and fins establish the shared DeepSeek motif.
-  polygon(c, [[34, 46], [39, 45], [42, 40], [40, 35], [44, 36], [47, 32], [47, 40], [44, 44], [43, 51], [37, 55], [33, 53]], outline);
-  polygon(c, [[35, 47], [40, 47], [43, 42], [43, 39], [46, 36], [46, 40], [42, 46], [41, 50], [37, 53], [34, 52]], blue);
-  polygon(c, [[11, 12], [36, 12], [41, 25], [42, 45], [37, 52], [30, 51], [22, 49], [11, 51], [5, 46], [6, 28]], outline);
-  polygon(c, [[10, 18], [37, 18], [39, 34], [38, 45], [35, 49], [28, 47], [16, 47], [9, 49], [7, 44], [8, 30]], '#304779');
-  polygon(c, [[8, 26], [13, 22], [14, 40], [11, 46], [8, 43]], light);
-  polygon(c, [[35, 23], [38, 28], [39, 42], [35, 47], [33, 42]], '#75a6dd');
-  box(c, 11, 30, 2, 12, '#5685c5');
-  box(c, 35, 31, 1, 11, '#b0d8e8');
-  // Boots, uniform and a white apron keep the silhouette readable at game size.
-  box(c, 15, 56, 6, 6, outline); box(c, 27, 56, 6, 6, outline);
-  box(c, 15, 57, 5, 3, '#b9d0dc'); box(c, 28, 57, 4, 3, '#b9d0dc');
-  box(c, 13, 61, 9, 2, '#0b1526'); box(c, 27, 61, 9, 2, '#0b1526');
-  polygon(c, [[17, 33], [31, 33], [34, 39], [37, 54], [33, 60], [15, 60], [10, 55], [14, 39]], outline);
-  polygon(c, [[17, 35], [30, 35], [32, 43], [35, 55], [31, 58], [17, 58], [12, 55], [16, 43]], '#34518c');
-  polygon(c, [[18, 38], [29, 38], [29, 45], [32, 54], [28, 57], [19, 57], [16, 54], [19, 45]], white);
-  box(c, 18, 54, 12, 2, '#a8c5d5');
-  for (const x of [14, 19, 24, 29, 33]) box(c, x, 57, 3, 2, '#c4d8e1');
-  polygon(c, [[14, 35], [18, 36], [17, 42], [12, 44], [9, 40]], white);
-  polygon(c, [[30, 36], [34, 35], [39, 38], [37, 42], [32, 41]], white);
-  box(c, 9, 42, 4, 4, '#efd4bb');
-  polygon(c, [[36, 39], [40, 36], [43, 36], [44, 39], [40, 42], [37, 42]], '#efd4bb');
-  box(c, 40, 35, 2, 3, '#f9e6d2');
-  polygon(c, [[18, 34], [24, 38], [29, 34], [29, 39], [24, 41], [18, 38]], '#f4f2e6');
-  polygon(c, [[20, 37], [24, 39], [27, 37], [28, 41], [24, 40], [20, 41]], blue);
-  box(c, 23, 39, 2, 4, '#203c70');
-  c.drawImage(whaleSprite(), 0, 0, 34, 26, 20, 47, 8, 6);
-  // Face with large cyan eyes, framed by the longer stepped fringe.
-  polygon(c, [[13, 13], [34, 13], [37, 20], [35, 29], [30, 34], [18, 34], [12, 29], [10, 21]], outline);
-  polygon(c, [[14, 16], [32, 16], [35, 21], [33, 28], [29, 32], [19, 32], [14, 28], [12, 21]], '#efd9c7');
-  box(c, 16, 22, 5, 6, outline); box(c, 28, 22, 5, 6, outline);
-  box(c, 17, 23, 3, 4, '#56acdf'); box(c, 29, 23, 3, 4, '#56acdf');
-  box(c, 17, 22, 2, 2, '#f7f7ed'); box(c, 29, 22, 2, 2, '#f7f7ed');
-  box(c, 18, 26, 2, 1, '#b0e9ee'); box(c, 30, 26, 2, 1, '#b0e9ee');
-  box(c, 15, 28, 3, 1, '#d9a7a7'); box(c, 31, 28, 3, 1, '#d9a7a7');
-  box(c, 23, 30, 3, 1, '#af838a');
-  polygon(c, [[7, 18], [9, 10], [15, 6], [25, 5], [34, 7], [39, 13], [40, 21], [36, 25], [33, 18], [29, 14], [28, 21], [25, 18], [23, 12], [20, 18], [16, 21], [14, 17], [11, 25], [7, 24]], outline);
-  polygon(c, [[9, 17], [11, 11], [16, 8], [25, 7], [33, 9], [37, 14], [38, 20], [36, 21], [33, 16], [29, 11], [27, 17], [24, 11], [22, 10], [19, 16], [16, 18], [14, 14], [12, 20], [9, 22]], blue);
-  line(c, 13, 12, 19, 9, '#6b91cd'); line(c, 29, 9, 35, 13, '#8bb7e5');
-  box(c, 10, 18, 2, 11, '#456caa'); box(c, 36, 21, 2, 9, '#5d8ec5');
-  // Ear fins, white headband and a small blue bow echo the supplied persona.
-  polygon(c, [[8, 19], [4, 18], [0, 22], [5, 25], [9, 24]], outline);
-  polygon(c, [[7, 20], [4, 20], [2, 22], [6, 23], [8, 22]], '#7698cf');
-  polygon(c, [[38, 19], [43, 18], [47, 21], [44, 25], [39, 24]], outline);
-  polygon(c, [[39, 20], [43, 20], [45, 21], [43, 23], [39, 22]], '#7698cf');
-  for (const [x, y, w] of [[12, 6, 4], [16, 4, 4], [20, 3, 5], [25, 4, 5], [30, 6, 4], [34, 9, 3]]) {
-    box(c, x - 1, y - 1, w + 2, 5, outline);
-    box(c, x, y, w, 3, white);
-    box(c, x, y + 3, w, 1, '#9cb8d4');
-  }
-  polygon(c, [[36, 15], [41, 12], [43, 17], [39, 19], [44, 21], [40, 24], [36, 20]], '#152f60');
-  box(c, 37, 17, 4, 3, '#739cdb');
-  guideCache = canvas;
-  return canvas;
-}
-
-export function drawGuidePortrait(canvas) {
-  const c = canvas?.getContext?.('2d');
-  if (!c) return;
-  c.save(); c.imageSmoothingEnabled = false;
-  c.clearRect(0, 0, canvas.width, canvas.height);
-  box(c, 0, 0, canvas.width, canvas.height, '#112433');
-  for (let y = 7; y < canvas.height; y += 7) box(c, 4, y, canvas.width - 8, 1, '#19364a');
-  const scale = Math.max(1, Math.floor(Math.min(canvas.width / 48, canvas.height / 64)));
-  const x = Math.floor((canvas.width - 48 * scale) / 2), y = Math.floor((canvas.height - 64 * scale) / 2);
-  c.drawImage(guideSprite(), x, y, 48 * scale, 64 * scale);
-  box(c, 3, 3, 6, 1, '#80b5d6'); box(c, 3, 3, 1, 6, '#80b5d6');
-  box(c, canvas.width - 9, canvas.height - 4, 6, 1, '#80b5d6');
-  c.restore();
-}
-
-function drawGuide(ctx, x, feet, time) {
-  const bob = Math.round(Math.sin(time * 1.8));
-  ctx.save(); ctx.imageSmoothingEnabled = false;
-  ctx.globalAlpha = .22;
-  polygon(ctx, [[x - 16, feet], [x - 10, feet - 25], [x + 10, feet - 25], [x + 16, feet]], '#71a9e5');
-  ctx.globalAlpha = .97;
-  ctx.drawImage(guideSprite(), Math.round(x - 24), Math.round(feet - 64 + bob));
-  ctx.globalAlpha = .22;
-  box(ctx, x - 14, feet - 17 + Math.floor(time * 3) % 14, 28, 1, '#b0dce8');
-  ctx.restore();
-}
-
 export function drawCompanion(ctx, companion, time = 0, direction = 'left') {
   if (!companion) return;
   const x = Math.round(companion.x);
@@ -685,7 +597,6 @@ export function drawLobby(ctx, state = {}, timeSeconds = 0) {
   // Ground-contact y establishes all occlusion, including walking behind props.
   const actors = [
     { y: 197, draw: () => {
-      drawGuide(ctx, 516, 156, time);
       ctx.drawImage(props.bench, 476, 110);
     } },
     { y: 316, draw: () => ctx.drawImage(props.crates, 77, 258) },

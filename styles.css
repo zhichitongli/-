@@ -564,3 +564,35 @@ body.battling .lobby-actions { display: none; }
   .guide-portrait { flex-basis: 48px; width: 48px; height: 60px; }
   .dialog-identity { gap: 12px; }
 }
+
+/* The anime guide uses a smooth image layer above the pixel canvas. */
+.lobby-guide { position: absolute; z-index: 3; display: block; padding: 0; border: 0; background: transparent; touch-action: manipulation; }
+.lobby-guide img { display: block; width: 100%; height: 100%; object-fit: contain; object-position: center bottom; image-rendering: auto; pointer-events: none; user-select: none; filter: drop-shadow(0 3px 3px #07142288) drop-shadow(0 0 5px #6ba9da35); animation: guide-breathe 4.5s ease-in-out infinite; }
+.lobby-guide:hover img { filter: drop-shadow(0 0 7px #8bc8f085); }
+.lobby-guide:not(:disabled):active { transform: none; }
+body.opening .lobby-guide, body.battling .lobby-guide { visibility: hidden; }
+@keyframes guide-breathe { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
+
+/* The complete standee extends above the panel; text keeps its own space. */
+.dialog-panel.has-agent { --guide-width: 204px; --guide-height: 232px; --guide-rise: 104px; position: relative; margin-top: var(--guide-rise); overflow: visible; max-height: min(68cqh, calc(100cqh - var(--guide-rise) - 40px)); }
+.has-agent .guide-portrait { position: absolute; z-index: 1; left: 18px; top: calc(-1 * var(--guide-rise)); width: var(--guide-width); height: var(--guide-height); object-fit: contain; object-position: center bottom; image-rendering: auto; border: 0; background: transparent; box-shadow: none; pointer-events: none; user-select: none; filter: drop-shadow(0 10px 10px #020b1177); }
+.has-agent .dialog-heading { padding-left: 224px; min-height: 110px; flex-shrink: 0; }
+.has-agent .dialog-identity { flex: 1; }
+.has-agent .dialog-heading-copy { position: relative; z-index: 2; }
+.has-agent .close-button { position: relative; z-index: 3; }
+.has-agent .dialog-actions { flex-shrink: 0; }
+@container game (max-width: 480px) {
+  .dialog-panel.has-agent { --guide-width: 124px; --guide-height: 156px; --guide-rise: 68px; }
+  .has-agent .guide-portrait { left: -6px; }
+  .has-agent .dialog-heading { padding-left: 108px; min-height: 100px; gap: 10px; }
+  .has-agent .dialog-heading h2 { font-size: 20px; }
+  .has-agent .close-button { padding-inline: 9px; }
+}
+@container game (max-height: 520px) and (orientation: landscape) {
+  .dialog-panel.has-agent { --guide-width: 152px; --guide-height: 166px; --guide-rise: 68px; max-height: calc(100cqh - 100px); padding: 14px 20px 16px; }
+  .has-agent .guide-portrait { left: 6px; }
+  .has-agent .dialog-heading { padding-left: 160px; min-height: 80px; padding-bottom: 10px; margin-bottom: 10px; }
+  .has-agent .dialog-actions { margin-top: 14px; gap: 8px; }
+  .has-agent .dialog-actions button { flex: 1 1 0; min-width: 0; min-height: 40px; padding: 7px 6px; font-size: 14px; }
+}
+@media (prefers-reduced-motion: reduce) { .lobby-guide img { animation: none; } }

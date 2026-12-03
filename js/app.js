@@ -1,10 +1,10 @@
-import { WORLD, COURSE_WORLD, drawLobby, drawCourse, drawPortrait, drawGuidePortrait } from './art.js?v=20261203-deepseek-sprites';
+import { WORLD, COURSE_WORLD, drawLobby, drawCourse, drawPortrait } from './art.js?v=20261203-anime-guide';
 import { validateProfile, readProfile, writeProfile, findPath, movePlayer } from './model.js';
 import { INTRO_SLIDES } from './intro-slides.js?v=20261203-preload-rotate';
 import { createCompanion, updateCompanion } from './companion.js?v=20261203-deepseek-sprites';
 import { joystickVector } from './touch.js';
 import { FieldBattleUI as BattleUI } from './field-ui.js?v=20261203-deepseek-sprites';
-import { BATTLE_HERO, battleTargetAt, drawBattleScene } from './battle-art.js?v=20261203-deepseek-sprites';
+import { BATTLE_HERO, battleTargetAt, drawBattleScene } from './battle-art.js?v=20261203-anime-guide';
 import { IntroPacer } from './intro-pacing.js';
 import { displayLayout, toggleFullscreen } from './display-mode.js?v=20261203-preload-rotate';
 import { gamePoint, gameRect } from './game-viewport.js?v=20261203-preload-rotate';
@@ -290,6 +290,12 @@ function fitCanvas() {
     width: `${WORLD.width * scale}px`, height: `${WORLD.height * scale}px`,
     left: `${offsetX}px`, top: `${offsetY}px`
   });
+  const guideWidth = 78 * scale, guideHeight = 84 * scale;
+  Object.assign($('lobbyGuide').style, {
+    width: `${guideWidth}px`, height: `${guideHeight}px`,
+    left: `${offsetX + WORLD.ai.x * scale - guideWidth / 2}px`,
+    top: `${offsetY + 156 * scale - guideHeight}px`
+  });
   refreshInputHints();
 }
 
@@ -347,13 +353,13 @@ function openDialog({ title, speaker = '智能体', paragraphs = [], actions = [
   if ($('dialogOverlay').hidden) lastDialogFocus = document.activeElement;
   const portal = variant === 'portal';
   $('dialogOverlay').classList.toggle('is-portal', portal);
+  $('dialogPanel').classList.toggle('has-agent', !portal);
   $('dialogClose').textContent = portal ? '×' : '关闭';
   $('dialogClose').setAttribute('aria-label', portal ? '关闭传送面板' : '关闭对话');
   $('dialogClose').title = '关闭';
   $('dialogTitle').textContent = title;
   $('dialogSpeaker').textContent = speaker;
   $('guidePortrait').hidden = portal;
-  if (!portal) drawGuidePortrait($('guidePortrait'));
   $('dialogBody').replaceChildren();
   if (portal) {
     const visual = document.createElement('div'); visual.className = 'portal-preview';
@@ -487,7 +493,7 @@ function pointFromEvent(event) {
 function targetAt(point) {
   if (state.scene !== 'lobby') return null;
   if (point.x >= 278 && point.x <= 363 && point.y >= 42 && point.y <= 152) return 'door';
-  if (point.x >= 476 && point.x <= 556 && point.y >= 88 && point.y <= 203) return 'ai';
+  if (point.x >= 476 && point.x <= 556 && point.y >= 68 && point.y <= 203) return 'ai';
   return null;
 }
 
@@ -546,6 +552,7 @@ function stepMovement(dt) {
 
 function refreshContext() {
   const hidden = blocked();
+  $('lobbyGuide').hidden = state.scene !== 'lobby' || !!state.battle;
   const touch = touchMode();
   const prompt = $('contextPrompt');
   const anchored = !hidden && !touch && !!state.nearest;
@@ -576,6 +583,17 @@ function refreshContext() {
 canvas.tabIndex = 0;
 $('introOverlay').addEventListener('click', advanceOpening);
 $('introReplayExit').addEventListener('click', finishOpening);
+function approachInteraction(kind) {
+  if (blocked()) return;
+  if (near(kind)) { interact(kind); return; }
+  keys.clear();
+  route = findPath(state.player, WORLD[kind].approach, currentWorld());
+  pendingInteraction = route.length ? kind : null;
+  if (!route.length) toast('请先走近目标。');
+}
+$('lobbyGuide').addEventListener('click', () => approachInteraction('ai'));
+$('lobbyGuide').addEventListener('pointerenter', () => { if (!blocked()) state.hovered = 'ai'; });
+$('lobbyGuide').addEventListener('pointerleave', () => { state.hovered = null; });
 canvas.setAttribute('aria-label', '二维像素大厅。使用WASD或方向键移动，E交互，也可点击地面、智能体与传送门。');
 document.querySelectorAll('[data-gender]').forEach(button => button.addEventListener('click', () => {
   selectedGender = button.dataset.gender;
@@ -659,7 +677,7 @@ canvas.addEventListener('pointerdown', event => {
   const point = pointFromEvent(event);
   if (point.x < 0 || point.x > WORLD.width || point.y < 0 || point.y > WORLD.height) return;
   const kind = targetAt(point);
-  if (kind && near(kind)) { interact(kind); return; }
+  if (kind) { approachInteraction(kind); return; }
   keys.clear();
   route = findPath(state.player, kind ? WORLD[kind].approach : point, currentWorld());
   pendingInteraction = kind;

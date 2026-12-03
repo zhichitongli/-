@@ -5,10 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#0a1017" />
     <title>火种｜地下大厅</title>
-    <link rel="stylesheet" href="./styles.css?v=20261203-deepseek-sprites" />
+    <link rel="stylesheet" href="./styles.css?v=20261203-anime-guide" />
+    <link rel="preload" as="image" href="./assets/characters/deepseek-guide-anime.webp" />
     <link rel="stylesheet" href="./battle.css?v=20261203-preload-rotate" />
     <link rel="stylesheet" href="./field.css?v=20261203-preload-rotate" />
-    <script type="module" src="./js/app.js?v=20261203-deepseek-sprites"></script>
+    <script type="module" src="./js/app.js?v=20261203-anime-guide"></script>
   </head>
   <body class="opening">
     <main id="gameScreen" aria-label="地下设施游戏大厅">
@@ -32,6 +33,9 @@
       <div id="worldStage">
         <canvas id="worldCanvas" width="640" height="360" aria-label="可探索的地下大厅"></canvas>
       </div>
+      <button id="lobbyGuide" class="lobby-guide" type="button" aria-label="向智能体获取帮助" hidden>
+        <img src="./assets/characters/deepseek-guide-anime.webp" alt="蓝发鲸鱼二次元智能体" decoding="async" draggable="false" />
+      </button>
 
       <header class="hud" aria-label="玩家状态与大厅操作">
         <button id="profileButton" class="profile-button" type="button" aria-label="查看或修改角色身份">
@@ -107,7 +111,7 @@
         <section id="dialogPanel" class="dialog-panel frame-panel" role="dialog" aria-modal="true" aria-labelledby="dialogTitle">
           <header class="dialog-heading">
             <div class="dialog-identity">
-              <canvas id="guidePortrait" class="guide-portrait" width="64" height="80" role="img" aria-label="蓝发鲸鱼仿生智能体"></canvas>
+              <img id="guidePortrait" class="guide-portrait" src="./assets/characters/deepseek-guide-anime.webp" alt="蓝发鲸鱼二次元智能体" decoding="async" draggable="false" />
             <div class="dialog-heading-copy">
               <span id="dialogSpeaker" class="dialog-speaker">智能体</span>
               <h2 id="dialogTitle">系统通讯</h2>
