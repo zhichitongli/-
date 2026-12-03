@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0a1017" />
+    <title>火种｜地下大厅</title>
+    <link rel="stylesheet" href="./styles.css" />
+    <link rel="stylesheet" href="./battle.css" />
+    <link rel="stylesheet" href="./field.css" />
+    <script type="module" src="./js/app.js"></script>
+  </head>
+  <body class="opening">
+    <main id="gameScreen" aria-label="地下设施游戏大厅">
+      <button id="introOverlay" class="intro-screen" type="button" aria-label="点击屏幕开始游戏">
+        <img id="introImage" class="intro-image" alt="" draggable="false" decoding="async" fetchpriority="high" />
+        <span id="introStartPrompt" class="intro-start-prompt"><span>点击屏幕开始游戏</span></span>
+        <span id="introLoading" class="intro-loading" role="status" hidden>载入开场画面…</span>
+        <span class="intro-chrome"><span id="introCounter">1 / 12</span><span>点击屏幕继续</span></span>
+      </button>
+      <button id="introReplayExit" class="intro-replay-exit" type="button" hidden>结束重播</button>
+      <div id="worldStage">
+        <canvas id="worldCanvas" width="640" height="360" aria-label="可探索的地下大厅"></canvas>
+      </div>
+
+      <header class="hud" aria-label="玩家状态与大厅操作">
+        <button id="profileButton" class="profile-button" type="button" aria-label="查看或修改角色身份">
+          <span class="hud-portrait-frame"><canvas id="hudPortrait" width="32" height="40" aria-hidden="true"></canvas></span>
+          <span class="profile-copy">
+            <span id="playerName">未命名</span>
+            <span id="playerGender">身份未定</span>
+          </span>
+          <span class="profile-corner" aria-hidden="true"></span>
+        </button>
+        <div class="location-chip"><span class="location-marker" aria-hidden="true"></span><span id="locationLabel">地下设施 · 接入大厅</span></div>
+        <div class="hud-actions">
+          <button id="replayIntroButton" class="hud-button" type="button" aria-label="重播开场" title="重播开场，保留当前角色"><span class="replay-prefix">重播</span>开场</button>
+          <button id="guideButton" class="hud-button" type="button">引导</button>
+          <button id="fullscreenButton" class="hud-button" type="button">全屏</button>
+        </div>
+      </header>
+
+      <div id="contextPrompt" class="context-prompt" hidden></div>
+      <div id="controlHints" class="control-hints">WASD/方向键移动 <span aria-hidden="true">·</span> E交互 <span aria-hidden="true">·</span> 点击地面行走</div>
+
+      <div id="touchControls" class="touch-controls" aria-label="移动方向">
+        <button id="touchJoystick" class="touch-joystick" type="button" aria-label="拖动摇杆移动角色">
+          <span class="joystick-track" aria-hidden="true"></span>
+          <span id="joystickThumb" class="joystick-thumb" aria-hidden="true"></span>
+        </button>
+        <button id="touchInteract" class="touch-interact" type="button" hidden>交互</button>
+      </div>
+
+      <div id="createOverlay" class="overlay overlay--create" hidden>
+        <section class="create-panel frame-panel" role="dialog" aria-modal="true" aria-labelledby="createTitle" aria-describedby="createIntro">
+          <div class="panel-topline" aria-hidden="true"><span></span><i></i><span></span></div>
+          <header class="create-heading">
+            <p class="eyebrow">角色档案</p>
+            <h1 id="createTitle">选择你的身份</h1>
+            <p id="createIntro">在地下设施的微光中，留下你的名字。</p>
+          </header>
+
+          <form id="createForm">
+            <div class="gender-options" role="group" aria-label="选择角色">
+              <button type="button" class="gender-card" data-gender="male" aria-pressed="false">
+                <span class="portrait-frame"><canvas id="malePreview" width="80" height="96" aria-hidden="true"></canvas></span>
+                <span class="gender-card-name">男主角</span>
+                <span class="selection-indicator" aria-hidden="true"></span>
+              </button>
+              <button type="button" class="gender-card" data-gender="female" aria-pressed="false">
+                <span class="portrait-frame"><canvas id="femalePreview" width="80" height="96" aria-hidden="true"></canvas></span>
+                <span class="gender-card-name">女主角</span>
+                <span class="selection-indicator" aria-hidden="true"></span>
+              </button>
+            </div>
+
+            <div class="name-field">
+              <label for="nameInput">名字</label>
+              <input id="nameInput" name="playerName" type="text" autocomplete="off" spellcheck="false" placeholder="输入你的名字" aria-describedby="nameHint createError" />
+              <p id="nameHint" class="field-hint">最多 12 个字符</p>
+            </div>
+            <p id="createError" class="form-error" role="alert" aria-live="polite"></p>
+            <div class="create-actions">
+              <button id="createCancel" class="secondary-button" type="button" hidden>取消</button>
+              <button id="createSubmit" class="primary-button" type="submit">进入大厅</button>
+            </div>
+          </form>
+        </section>
+      </div>
+
+      <div id="dialogOverlay" class="overlay overlay--dialog" hidden>
+        <section id="dialogPanel" class="dialog-panel frame-panel" role="dialog" aria-modal="true" aria-labelledby="dialogTitle">
+          <header class="dialog-heading">
+            <div class="dialog-heading-copy">
+              <span id="dialogSpeaker" class="dialog-speaker">智能体</span>
+              <h2 id="dialogTitle">系统通讯</h2>
+            </div>
+            <button id="dialogClose" class="close-button" type="button">关闭</button>
+          </header>
+          <div id="dialogBody" class="dialog-body"></div>
+          <div id="dialogActions" class="dialog-actions"></div>
+        </section>
+      </div>
+
+      <div id="battleOverlay" class="battle-overlay" hidden></div>
+      <div id="courseOverlay" class="course-overlay" hidden>
+        <section class="course-panel frame-panel" aria-labelledby="courseTitle">
+          <span class="course-mark" aria-hidden="true"></span>
+          <h2 id="courseTitle">学习空间</h2>
+          <p>课程尚未载入。</p>
+          <button id="returnLobby" class="secondary-button" type="button">返回大厅</button>
+        </section>
+      </div>
+
+      <div id="transitionOverlay" aria-hidden="true"></div>
+      <div id="toast" class="toast" role="status" aria-live="polite" aria-atomic="true" hidden></div>
+    </main>
+  </body>
+</html>

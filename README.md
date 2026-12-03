@@ -2,7 +2,7 @@
 
 冷峻科幻像素风的高等数学回合制网页游戏。手机触屏、电脑键鼠均可游玩。
 
-**[点击进入游戏](https://ember-calculus-pixel-lobby.floralbat9.chatgpt.site/)**
+**[点击进入游戏](https://zhichitongli.github.io/-/)**
 
 也可以用手机扫描下方二维码：
 
@@ -49,4 +49,3 @@ npm test
 - `BATTLE_FRAMEWORK.md`：战斗机制和题库说明。
 
 该仓库包含游戏运行所需的代码和美术资源，不包含教材PDF、账号凭据或托管平台配置。
-

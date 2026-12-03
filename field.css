@@ -1,0 +1,182 @@
+:root { --ink: #e9e6d2; --muted: #adb6ac; --cyan: #9ed7bf; --cyan-bright: #e5d9a8; --edge: #66796f; --edge-light: #8c9a87; }
+body { background: #18262b; }
+#worldStage { background: radial-gradient(ellipse at 18% 18%, #856a4326, transparent 55%), radial-gradient(ellipse at 82% 82%, #81618424, transparent 55%), #202e2e; }
+.touch-controls { display: block; }
+.touch-joystick { background: #c8a166bb; }
+.joystick-track { background: #243b3aee; }
+.joystick-thumb { background: #b7d1ac; border-color: #6c998a; box-shadow: inset 0 0 0 3px #34534b; }
+.touch-interact { background: #3b5547ed; color: #f2e5bb; border-color: #c7b87f; box-shadow: inset 0 0 0 4px #294238; }
+.primary-button { color: #293a32; background: #d2ce9b; border-color: #ede5b9; box-shadow: inset 0 -3px 0 #969967, 0 2px 0 #17241f; }
+.primary-button:hover { background: #e4d9a6; }
+.secondary-button { background: #344743; border-color: #8d9a81; color: #e5e5ce; }
+body.battling #profileButton, body.battling .location-chip { display: none; }
+body.battling .hud { display: flex; justify-content: flex-end; }
+.battle-score-chip { top: max(12px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); min-width: 188px; padding: 7px 20px 8px; text-align: center; color: #c6b991; background: #283b36ed; border: 1px solid #a49362; border-top: 2px solid #e2cb8e; box-shadow: 0 4px 15px #18201d70; font-size: 14px; z-index: 35; }
+.battle-score-chip strong { display: inline-block; color: #f7e3ac; font-size: 28px; line-height: 1.3; min-width: 35px; margin-left: 8px; }
+.battle-topline { top: 96px; }
+.battle-round { color: #eee4c4; }
+.battle-route { color: #b6c8b9; }
+.battle-enemy-panel { width: 226px; background: #233630d4; padding: 8px 11px; border: 1px solid #899479; box-shadow: 0 3px 8px #16282766; }
+.battle-enemy-panel.in-range { border-color: #ebce8c; background: #4c4937e8; box-shadow: 0 0 14px #e6ba5e42; }
+.battle-enemy-panel strong { color: #f4e6c3; }
+.battle-enemy-type { color: #d6d0b1; }
+.battle-enemy-attack { font-size: 14px; color: #d4ccb2; }
+.enemy-health { border-color: #996e58; }
+.enemy-health > span { background: linear-gradient(90deg, #bb7853, #e2ac70); }
+.field-enemy-mechanic { grid-column: 1 / -1; color: #bfcebd; font-size: 13px; line-height: 1.5; margin-top: 3px; }
+.battle-vitals { bottom: max(30px, env(safe-area-inset-bottom)); left: 48%; width: min(310px, 30vw); transform: translateX(-50%); z-index: 30; }
+.hero-health { border-color: #a7b887; background: #243c30; height: 10px; }
+.hero-health > span { background: linear-gradient(90deg, #7fb58d, #c7dda1); }
+.battle-hero-row { color: #d1dbc5; }
+.battle-hero-row strong { color: #f0e6c9; }
+.battle-log { bottom: 119px; left: 24px; max-width: min(430px, 44vw); color: #d1d7bd; border-color: #b9a26c; background: linear-gradient(90deg, #293d35e8, #293d3500); }
+.battle-controls { width: 326px; bottom: max(28px, env(safe-area-inset-bottom)); right: max(24px, env(safe-area-inset-right)); z-index: 30; }
+.battle-turn-controls p { color: #d6d5b2; }
+.battle-action { background: #374d43dc; border-color: #a2ad93; box-shadow: inset 0 0 0 4px #304239, 0 4px 14px #10272277; color: #f4e8c6; }
+.action-attack { background: #6e6548dc; border-color: #e6d49c; }
+.battle-action:hover:not(:disabled) { background-color: #7c7950; border-color: #fff0be; }
+.battle-action-name { color: #f1e7c4; }
+.battle-action-hint { color: #cad7bd; }
+.skill-liquid-clip { background: #302c44; }
+.skill-water { background: linear-gradient(0deg, #8564b4, #c19ce0); box-shadow: inset 0 4px 9px #e1c7f97a; }
+.skill-water::before { background: #e0c1f1b3; }
+.action-skill.is-charged .skill-water { background: linear-gradient(0deg, #9472c2, #e2bbe7); }
+.action-skill.is-charged { border-color: #eedaa6; box-shadow: 0 0 0 3px #d5a8e535, 0 0 28px #c296dd80, inset 0 0 0 4px #53436c; }
+.battle-energy { color: #fff0d9; }
+.energy-orb { background: #fff1ff; box-shadow: 0 0 5px 2px #e1b9f4, 0 0 16px 5px #a679d399; }
+.energy-orb::after { border-color: #ebc4ef7a; }
+.field-movement { position: absolute; bottom: max(30px, env(safe-area-inset-bottom)); left: max(24px, env(safe-area-inset-left)); width: 170px; z-index: 30; user-select: none; -webkit-user-select: none; }
+#fieldMovementLabel { display: block; font-size: 14px; color: #dddec5; margin-bottom: 8px; text-align: center; text-shadow: 0 2px #172924; }
+.field-joystick { position: relative; width: 170px; height: 68px; display: flex; align-items: center; justify-content: space-between; border: 1px solid #a4ad87; border-radius: 40px; background: #293e36eb; box-shadow: inset 0 0 0 4px #42564a, 0 4px 15px #13251c88; touch-action: none; pointer-events: auto; padding: 4px; }
+.field-stick-track { position: absolute; left: 22px; right: 22px; top: 32px; height: 2px; background: #7a8e6e; pointer-events: none; }
+.field-stick-thumb { position: absolute; left: calc(50% - 13px); top: 20px; width: 26px; height: 26px; background: #d5d7a7; border: 4px solid #8fa17d; border-radius: 50%; box-shadow: 0 0 0 3px #2c4a3b; transform: translateX(var(--stick-offset, 0px)); pointer-events: none; }
+.field-move { position: relative; display: grid; place-items: center; width: 54px; height: 56px; padding: 12px; border: 1px solid #94a382; border-radius: 50%; background: #455b46; color: #f4e6b4; touch-action: none; user-select: none; -webkit-user-select: none; }
+.field-move svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 3; pointer-events: none; }
+.field-move.pressed, .field-move:hover:not(:disabled) { background: #8c8555; border-color: #e2d8a0; }
+.field-move:not(:disabled):active { transform: none; }
+.field-movement.is-locked { opacity: .4; }
+.field-notice { position: absolute; z-index: 30; top: 23%; left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100% - 28px); padding: 7px 16px; font-size: 16px; color: #f4e6ba; background: #4b4937ed; border: 1px solid #b4aa73; text-align: center; box-shadow: 0 3px 12px #192e2766; }
+.battle-quiz { gap: 0; }
+.battle-dialogue { background: #293e37f8; border-color: #aeb493; box-shadow: inset 0 0 0 4px #3d5548, 0 6px 30px #14251e99; min-height: 230px; }
+.battle-dialogue::before { background: #e6d4a2; }
+.battle-quiz-heading { border-color: #758467; }
+.battle-quiz-heading h2 { color: #f5e8c8; }
+.battle-quiz-heading > div { min-width: 0; }
+.battle-quiz-heading h2 { overflow-wrap: anywhere; }
+.battle-dialogue { max-height: calc(100dvh - 24px); overflow-y: auto; overflow-x: hidden; }
+.battle-quiz-heading .dialog-speaker { color: #c2d7b1; }
+.battle-question-history { margin: 12px 0 4px; padding: 10px 12px; background: #1d3029; border: 1px solid #73866b; }
+.question-history-label { margin: 0 0 8px; color: #e1d3a7; font-size: 14px; letter-spacing: .08em; }
+.battle-question-history ol { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 18px; margin: 0; padding: 0; max-height: min(25dvh, 190px); overflow-y: auto; overscroll-behavior: contain; list-style: none; }
+.battle-question-history li { min-width: 0; padding-left: 10px; border-left: 2px solid #8aab80; }
+.battle-question-history li:only-child { grid-column: 1 / -1; }
+.question-history-step { display: block; margin-bottom: 4px; color: #b6cba8; font-size: 14px; }
+.battle-question-history li p { margin: 0; color: #e6e6cb; font-size: 14px; line-height: 1.65; overflow-wrap: anywhere; }
+.battle-question-history li .question-history-choice { margin-top: 3px; color: #bcd7ad; }
+.battle-dialogue-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); align-items: center; gap: 12px 26px; }
+.battle-question { color: #fbefce; }
+.battle-quiz-target { color: #ced9c0; }
+.battle-choices { grid-column: 2; grid-row: 1; width: 100%; margin: 0; gap: 8px; }
+.battle-choices button { min-height: 48px; padding: 8px 12px; color: #f4edcf; border-color: #98a37d; background: #415a45; box-shadow: 2px 2px 0 #182d23aa; }
+.battle-choices button:hover:not(:disabled) { background: #716f4b; border-color: #e5d6a1; }
+.answer-letter { color: #dbdcae; border-color: #a3ad7d; }
+.battle-choices button.is-correct { background: #5d8055; border-color: #c9dda4; }
+.battle-choices button.is-wrong { background: #775747; border-color: #dcad84; }
+.battle-answer-panel { grid-column: 1 / -1; display: flex; align-items: center; gap: 20px; padding: 10px 0 0; margin: 0; border-left: 0; border-top: 1px solid #7a886a; }
+.battle-feedback { flex: 1; margin: 0; color: #d8e7bf; }
+.battle-feedback.is-wrong { color: #f0c2a0; }
+#battleQuizContinue { flex-shrink: 0; }
+.battle-overlay.is-question .field-movement, .battle-overlay.is-question .field-notice { visibility: hidden; }
+.battle-result { background: #2c4036fa; border-color: #a5ac85; box-shadow: inset 0 0 0 3px #354c3f, 0 4px 20px #132119a8; }
+.battle-result h2, .battle-result-score { color: #f1deb0; }
+#battleResultText, .battle-score-details, .battle-score-details dd { color: #d2dfc2; }
+.battle-score-caption, .battle-result-stats { color: #b4c7aa; }
+.battle-score-details { border-color: #7b896b; }
+.field-settlement { position: absolute; z-index: 46; top: 43%; left: 50%; transform: translate(-50%, -50%); width: min(390px, calc(100% - 32px)); padding: 20px 24px; color: #f1e6be; text-align: center; font-size: 16px; background: #304739ed; border: 1px solid #b8c096; box-shadow: 0 6px 25px #10271e66; }
+.field-settlement-track { height: 5px; margin-top: 14px; background: #1d3328; }
+.field-settlement-track > span { display: block; width: 0; height: 100%; background: #e9cf87; }
+.score-spark { position: fixed; width: 9px; height: 9px; background: #edf6c4; border-radius: 2px; box-shadow: 0 0 8px 3px #bed9a1a8; }
+.score-spark.energy { background: #efd2fc; box-shadow: 0 0 8px 3px #c498e5a8; }
+.is-settling .field-movement, .is-settling .battle-log, .is-settling .battle-turn-controls { visibility: hidden; }
+.is-settling .attack-wrap, .is-settling .heavy-wrap { opacity: .2; }
+@media (max-width: 700px) {
+  .battle-score-chip { top: 12px; min-width: 170px; padding: 6px 13px; }
+  .battle-score-chip strong { font-size: 25px; }
+  .battle-topline { top: 82px; left: 12px; right: 12px; }
+  .battle-enemy-panel { width: 200px; padding: 6px 9px; }
+  .battle-enemy-type { display: block; font-size: 13px; }
+  .field-enemy-mechanic { font-size: 13px; }
+  .battle-vitals { bottom: 210px; left: 16px; width: calc(100% - 32px); transform: none; }
+  .battle-log { bottom: 262px; left: 16px; max-width: calc(100% - 32px); font-size: 14px; }
+  .battle-controls { right: 12px; bottom: 25px; width: 210px; }
+  .battle-turn-controls { min-height: 38px; gap: 7px; margin-bottom: 13px; }
+  .battle-turn-controls p { font-size: 12px; line-height: 1.4; }
+  #battleEndTurn { min-height: 38px; font-size: 14px; padding: 6px 10px; }
+  .battle-actions { gap: 8px; }
+  .action-attack { width: 70px; height: 70px; }
+  .action-heavy { width: 56px; height: 56px; margin-bottom: 5px; }
+  .action-skill { width: 66px; height: 66px; }
+  .battle-energy { font-size: 12px; bottom: 7px; }
+  .battle-action-name { font-size: 14px; }
+  .battle-action-hint { font-size: 12px; }
+  .action-key { display: none; }
+  .field-movement { left: 12px; bottom: 44px; width: 136px; }
+  #fieldMovementLabel { font-size: 13px; text-align: left; }
+  .field-joystick { width: 136px; height: 62px; }
+  .field-move { width: 48px; height: 50px; padding: 10px; }
+  .field-stick-thumb { top: 19px; left: calc(50% - 10px); width: 20px; height: 22px; border-width: 3px; }
+  .field-stick-track { top: 29px; }
+  .field-notice { top: 190px; font-size: 14px; }
+  .battle-dialogue { min-height: 250px; }
+  .battle-question-history ol { grid-template-columns: 1fr; max-height: 22dvh; }
+  .battle-dialogue-body { display: grid; grid-template-columns: 1fr; gap: 12px; }
+  .battle-choices { grid-column: 1; grid-row: auto; grid-template-columns: 1fr; gap: 7px; }
+  .battle-choices button { min-height: 48px; font-size: 18px; }
+  .battle-answer-panel { display: block; }
+  .battle-feedback { margin-bottom: 10px; }
+  #battleQuizContinue { width: 100%; }
+}
+@media (max-width: 360px) {
+  .battle-controls { width: 190px; right: 8px; }
+  .field-movement { width: 106px; left: 8px; }
+  .field-joystick { width: 106px; }
+  .field-move { width: 45px; }
+  .action-attack { width: 62px; height: 62px; }
+  .action-heavy { width: 52px; height: 52px; }
+  .action-skill { width: 60px; height: 60px; }
+  .battle-actions { gap: 4px; }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .battle-score-chip { top: 9px; min-width: 170px; padding: 3px 16px; }
+  .battle-score-chip strong { font-size: 24px; }
+  .battle-topline { top: 67px; }
+  .battle-enemy-panel { width: 200px; padding: 5px 8px; }
+  .battle-enemy-type, .field-enemy-mechanic { display: none; }
+  .battle-enemy-attack { display: block; font-size: 13px; }
+  .battle-controls { right: 16px; bottom: 12px; width: 238px; }
+  .battle-turn-controls { margin-bottom: 6px; min-height: 34px; }
+  .action-attack { width: 76px; height: 76px; }
+  .action-heavy { width: 58px; height: 58px; }
+  .action-skill { width: 70px; height: 70px; }
+  .battle-action-hint { font-size: 12px; }
+  .battle-energy { font-size: 13px; }
+  .field-movement { left: 16px; bottom: 20px; width: 150px; }
+  .field-joystick { width: 150px; height: 64px; }
+  .field-move { width: 50px; height: 52px; }
+  .field-stick-thumb { top: 20px; }
+  .battle-vitals { bottom: 20px; left: 49%; width: min(230px, 28vw); transform: translateX(-50%); }
+  .battle-hero-row { font-size: 13px; gap: 7px; }
+  .battle-hero-row > span:nth-child(2) { display: none; }
+  .battle-log { left: 190px; bottom: 78px; max-width: calc(100vw - 465px); font-size: 13px; }
+  .field-notice { top: 125px; max-width: min(430px, 70vw); font-size: 14px; }
+  .battle-dialogue { min-height: 165px; }
+  .battle-question-history { margin-top: 7px; padding: 7px 10px; }
+  .battle-question-history ol { grid-template-columns: repeat(2, minmax(0, 1fr)); max-height: 22dvh; }
+  .battle-dialogue-body { grid-template-columns: 1fr 1.15fr; gap: 7px 18px; }
+  .battle-choices { grid-column: 2; grid-row: 1; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .battle-choices button { min-height: 39px; font-size: 16px; padding: 4px 8px; }
+  .battle-answer-panel { display: flex; padding-top: 7px; }
+  .battle-feedback { font-size: 14px; margin: 0; }
+  #battleQuizContinue { width: auto; }
+  .field-settlement { top: 46%; }
+}
