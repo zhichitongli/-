@@ -1,11 +1,11 @@
 import { gamePoint, gameRect, gameViewport } from './game-viewport.js?v=20261203-preload-rotate';
-import { BattleUI } from './battle-ui.js?v=20261203-preload-rotate';
+import { BattleUI } from './battle-ui.js?v=20261203-quiz-tools';
 import { CURRENT_CURRICULUM } from './questions.js';
 import {
   FIELD, canMove, moveHero, inAttackRange, earnedScore, canUseSkill,
   endPlayerTurn, beginDefense, finishEnemyAction, beginSettlement,
   advanceSettlement, scoreBreakdown
-} from './battle.js';
+} from './battle.js?v=20261203-quiz-tools';
 
 const LEFT = new Set(['a', 'arrowleft']);
 const RIGHT = new Set(['d', 'arrowright']);

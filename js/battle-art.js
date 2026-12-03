@@ -1,5 +1,5 @@
 import { drawCharacter, drawCompanion } from './art.js?v=20261203-anime-guide';
-import { FIELD, inAttackRange } from './battle.js';
+import { FIELD, inAttackRange } from './battle.js?v=20261203-quiz-tools';
 
 export const BATTLE_HERO = Object.freeze({ x: FIELD.spawnX, y: FIELD.laneY });
 const sprites = new Map(), outlines = new Map();

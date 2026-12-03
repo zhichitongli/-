@@ -3,8 +3,8 @@ import { validateProfile, readProfile, writeProfile, findPath, movePlayer } from
 import { INTRO_SLIDES } from './intro-slides.js?v=20261203-preload-rotate';
 import { createCompanion, updateCompanion } from './companion.js?v=20261203-deepseek-sprites';
 import { joystickVector } from './touch.js';
-import { FieldBattleUI as BattleUI } from './field-ui.js?v=20261203-deepseek-sprites';
-import { BATTLE_HERO, battleTargetAt, drawBattleScene } from './battle-art.js?v=20261203-anime-guide';
+import { FieldBattleUI as BattleUI } from './field-ui.js?v=20261203-quiz-tools';
+import { BATTLE_HERO, battleTargetAt, drawBattleScene } from './battle-art.js?v=20261203-quiz-tools';
 import { IntroPacer } from './intro-pacing.js';
 import { displayLayout, toggleFullscreen } from './display-mode.js?v=20261203-preload-rotate';
 import { gamePoint, gameRect } from './game-viewport.js?v=20261203-preload-rotate';
@@ -429,7 +429,7 @@ function showGuide(section = 'menu') {
   } else if (section === 'controls') {
     openDialog({ title: '大厅操作', paragraphs: controlsText(), actions: [back, { label: '明白了', primary: true, run: () => closeDialog() }] });
   } else if (section === 'calculus') {
-    openDialog({ title: '高数游戏指引', paragraphs: ['用左右摇杆或 A / D 移动，接近后敌人会高亮，此时才能攻击。击败敌人后继续向右走，就会遇到下一只。', '初始生命200、攻击力100。每回合可普攻或重击一次，满70能量时可额外释放战技。普攻答一题，答对基础伤害100，充能10；重击逐题蓄力，第一/二/三题答错分别为0/30/120基础伤害，全对300，充能40。战技基础伤害500，回复20生命。', '普攻和重击答对后自动继续，三连问可以回看前题。答错时先阅读解析，再点击继续。攻击后若没有可用战技，会自动进入敌方回合；能量充满时可追加战技，或点击“结束回合”。', '敌人蓄力时可移动离开地面标记，完全闪避；没有躲开则回答防御题，答对抵消90%伤害。', '史莱姆的20%抗性，每次固定减去“角色攻击力×20%”：攻击力100时，普攻80、完整重击280、战技480。锈甲守卫可破甲，棱镜哨机闪避后会暴露核心。', '顶部得分随实际伤害增长。返回大厅时，剩余生命和能量会以每点10分转为分数。敌人数值缓慢提升，并有增长上限；闪避、答题防御和战技治疗始终可用。'], actions: [back, { label: '结束对话', primary: true, run: () => closeDialog() }] });
+    openDialog({ title: '高数游戏指引', paragraphs: ['用左右摇杆或 A / D 移动，接近后敌人会高亮，此时才能攻击。击败敌人后继续向右走，就会遇到下一只。', '初始生命200、攻击力100。每回合可普攻或重击一次，满70能量时可额外释放战技。普攻答一题，答对基础伤害100，充能10；重击逐题蓄力，第一/二/三题答错分别为0/30/120基础伤害，全对300，充能40。战技基础伤害500，回复20生命。', '普攻和重击答对后自动继续，三连问可以回看前题。答错时先阅读解析，再点击继续。攻击后若没有可用战技，会自动进入敌方回合；能量充满时可追加战技，或点击“结束回合”。', '敌人蓄力时可移动离开地面标记，完全闪避；没有躲开则有20秒回答防御题，答对抵消90%伤害，超时未答则防御失败。', '每次出击共有3次提示机会。普攻、重击和防御题共用次数，查看提示不会暂停防御倒计时；重击换题与遇到新敌人也不会重置次数。', '史莱姆的20%抗性，每次固定减去“角色攻击力×20%”：攻击力100时，普攻80、完整重击280、战技480。锈甲守卫可破甲，棱镜哨机闪避后会暴露核心。', '顶部得分随实际伤害增长。返回大厅时，剩余生命和能量会以每点10分转为分数。敌人数值缓慢提升，并有增长上限；闪避、答题防御和战技治疗始终可用。'], actions: [back, { label: '结束对话', primary: true, run: () => closeDialog() }] });
   } else {
     openDialog({ title: '有什么需要了解？', paragraphs: ['学习开始之前，先熟悉你所在的地方。'], actions: [
       { label: '这里是什么地方', run: () => showGuide('background') },

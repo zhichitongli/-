@@ -187,3 +187,23 @@ body.battling .hud { display: flex; justify-content: flex-end; }
 @container game (max-height: 520px) and (orientation: landscape) {
   .battle-score-chip { left: 50%; transform: translateX(-50%); }
 }
+
+.battle-quiz-support { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; gap: 18px; padding: 8px 0; background: #2c4036fa; }
+.quiz-hint-button { flex: 0 0 auto; min-height: 42px; padding: 7px 14px; border: 1px solid #b8bc87; background: #4d6045; color: #fff0b9; font-size: 15px; }
+.quiz-hint-button:hover:not(:disabled) { background: #777348; border-color: #ead7a0; }
+.battle-hint-panel { margin: 4px 0 12px; padding: 10px 14px; border-left: 3px solid #d2bd78; background: #45543c; color: #f0e7bf; font-size: 16px; line-height: 1.7; overflow-wrap: anywhere; }
+.defense-timer { flex: 1; max-width: 350px; color: #d2e3bd; font-size: 14px; font-variant-numeric: tabular-nums; }
+.defense-timer-track { height: 7px; margin-top: 5px; overflow: hidden; background: #172b29; border: 1px solid #8ba48b; }
+.defense-timer-track i { display: block; width: 100%; height: 100%; background: #b7d599; transform-origin: left center; transition: transform 100ms linear; }
+.defense-timer.is-urgent { color: #ffbc91; }
+.defense-timer.is-urgent i { background: #e79e72; }
+.math-formula { color: inherit; }
+.math-formula .katex { font-size: 1.08em; }
+.battle-choices button > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+.battle-choices .katex { white-space: normal; }
+.battle-question .math-formula, .battle-choices .math-formula { display: inline-block; max-width: 100%; overflow-x: auto; vertical-align: middle; padding-block: 3px; }
+@container game (max-height: 520px) and (orientation: landscape) {
+  .battle-quiz-support { gap: 14px; padding: 4px 0; }
+  .quiz-hint-button { min-height: 36px; padding: 5px 10px; font-size: 14px; }
+  .battle-hint-panel { margin-bottom: 7px; padding: 6px 10px; }
+}

@@ -1,0 +1,2 @@
+KaTeX 0.19.1, MIT license. Source: https://registry.npmjs.org/katex/-/katex-0.19.1.tgz
+WOFF2 font data is embedded in katex.min.css for self-contained hosting.

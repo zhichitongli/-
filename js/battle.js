@@ -1,4 +1,8 @@
 import { QUESTION_BANK, ACTIVE_QUESTION_BANK, ACTIVE_HEAVY_CHAINS, isQuestionInScope, shuffleQuestion } from './questions.js';
+import { questionHint } from './question-hints.js';
+
+export const HINTS_PER_RUN = 3;
+export const DEFENSE_TIME_MS = 20000;
 
 export const HERO_STATS = Object.freeze({ maxHp: 200, attack: 100, maxEnergy: 70 });
 export const FIELD = Object.freeze({ spawnX: 152, laneY: 236, enemyX: 464, spacing: 560, reach: 112, speed: 142 });
@@ -58,7 +62,7 @@ export function createEnemy(encounter = 1, defeatedCount = encounter - 1) {
     x: FIELD.enemyX + (encounter - 1) * FIELD.spacing, y: FIELD.laneY, exposed: false, armorBroken: false };
 }
 
-export function createBattle(profile, { random = Math.random, questions = ACTIVE_QUESTION_BANK, heavyChains = questions === ACTIVE_QUESTION_BANK || questions === QUESTION_BANK ? ACTIVE_HEAVY_CHAINS : [] } = {}) {
+export function createBattle(profile, { random = Math.random, now = () => Date.now(), questions = ACTIVE_QUESTION_BANK, heavyChains = questions === ACTIVE_QUESTION_BANK || questions === QUESTION_BANK ? ACTIVE_HEAVY_CHAINS : [] } = {}) {
   // Enforce the policy at the battle boundary as well as in the default pools.
   // Untagged custom fixtures are allowed; tagged later-chapter questions are not.
   const enabledQuestions = questions.filter(question => question.chapter == null || isQuestionInScope(question));
@@ -72,6 +76,7 @@ export function createBattle(profile, { random = Math.random, questions = ACTIVE
     action: null, questions: [], questionIndex: 0, answers: [], lastAnswer: null, lastAction: null,
     answeredCount: 0, correctCount: 0, defendedCount: 0, dodgedCount: 0, totalDamage: 0,
     pendingAttack: null, settlement: null, convertedScore: 0,
+    now, defenseDeadline: null, hintsRemaining: HINTS_PER_RUN, hintsUsed: 0, currentHint: null,
     bank: enabledQuestions, deck: [], random, heavyChains: enabledChains, chainDeck: [], activeChain: null, lastChainId: null,
     log: ['向右移动，接近高亮的敌人后即可攻击。']
   };
@@ -135,6 +140,8 @@ function prepareQuestions(battle, action, count) {
   battle.questionIndex = 0;
   battle.answers = [];
   battle.lastAnswer = null;
+  battle.currentHint = null;
+  battle.defenseDeadline = action === 'defend' ? battle.now() + DEFENSE_TIME_MS : null;
   battle.phase = 'question';
   battle.hero.moving = false;
 }
@@ -148,8 +155,38 @@ export function beginAction(battle, actionId) {
 
 export function currentQuestion(battle) { return battle.questions[battle.questionIndex] || null; }
 
+export function defenseTimeRemaining(battle, now = battle.now()) {
+  return battle.phase === 'question' && battle.action === 'defend' && battle.defenseDeadline != null
+    ? Math.max(0, battle.defenseDeadline - now) : 0;
+}
+
+export function useQuestionHint(battle) {
+  if (battle.phase !== 'question' || !currentQuestion(battle)) return null;
+  if (battle.action === 'defend' && !defenseTimeRemaining(battle)) return null;
+  if (battle.currentHint) return battle.currentHint;
+  if (battle.hintsRemaining <= 0) return null;
+  battle.currentHint = questionHint(currentQuestion(battle));
+  battle.hintsRemaining -= 1;
+  battle.hintsUsed += 1;
+  return battle.currentHint;
+}
+
+export function expireDefense(battle, now = battle.now()) {
+  if (battle.phase !== 'question' || battle.action !== 'defend' || battle.defenseDeadline == null || now < battle.defenseDeadline) return null;
+  const question = currentQuestion(battle);
+  battle.lastAnswer = { correct: false, choiceIndex: -1, correctIndex: question.correctIndex, explanation: question.explanation, timedOut: true };
+  battle.answers.push({ questionId: question.id, ...battle.lastAnswer });
+  battle.answeredCount += 1;
+  battle.defenseDeadline = null;
+  battle.phase = 'feedback';
+  const result = continueAction(battle);
+  result.timedOut = true;
+  return result;
+}
+
 export function submitAnswer(battle, choiceIndex) {
   if (battle.phase !== 'question') return null;
+  if (battle.action === 'defend' && !defenseTimeRemaining(battle)) return null;
   const question = currentQuestion(battle);
   if (!question || !Number.isInteger(choiceIndex) || choiceIndex < 0 || choiceIndex >= question.choices.length) return null;
   const correct = choiceIndex === question.correctIndex;
@@ -158,6 +195,7 @@ export function submitAnswer(battle, choiceIndex) {
   battle.answeredCount += 1;
   if (correct) battle.correctCount += 1;
   battle.phase = 'feedback';
+  battle.defenseDeadline = null;
   return battle.lastAnswer;
 }
 
@@ -188,13 +226,14 @@ export function continueAction(battle) {
     if (defended) battle.defendedCount += 1;
     battle.lastAction = { kind: 'enemy', enemyId: enemy.id, damage, appliedDamage, defended, pattern: enemy.pattern, targetX: battle.pendingAttack?.targetX ?? battle.hero.x };
     battle.phase = 'resolve-enemy';
-    log(battle, defended ? `防御成功，抵消 90% 伤害。你受到 ${damage} 点伤害。` : `防御失败，你受到 ${damage} 点伤害。`);
+    log(battle, defended ? `防御成功，抵消 90% 伤害。你受到 ${damage} 点伤害。` : `${battle.lastAnswer.timedOut ? '20秒内未作答，防御超时' : '防御失败'}，你受到 ${damage} 点伤害。`);
     return battle.lastAction;
   }
   const action = ACTIONS[battle.action];
   if (battle.lastAnswer.correct && battle.questionIndex + 1 < battle.questions.length) {
     battle.questionIndex += 1;
     battle.lastAnswer = null;
+    battle.currentHint = null;
     battle.phase = 'question';
     return { kind: 'next-question' };
   }
@@ -254,6 +293,7 @@ export function endPlayerTurn(battle) {
   battle.action = null;
   const enemy = battle.enemies[0];
   battle.pendingAttack = { pattern: enemy.pattern, targetX: battle.hero.x, originX: enemy.x, radius: enemy.radius, damage: enemy.attack, windup: enemy.windup };
+  battle.defenseDeadline = null;
   log(battle, `${enemy.name}正在蓄力。左右移动离开预警区域，或准备答题防御。`);
   return true;
 }
@@ -321,6 +361,7 @@ export function beginSettlement(battle, reason = 'return') {
   battle.convertedScore = 0;
   battle.hero.moving = false;
   battle.phase = 'settling';
+  battle.defenseDeadline = null;
   return true;
 }
 

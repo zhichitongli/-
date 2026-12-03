@@ -1,10 +1,12 @@
 import { gameRect, gameViewport } from './game-viewport.js?v=20261203-preload-rotate';
+import { renderMathText } from './math-text.js?v=20261203-quiz-tools';
 import {
   ACTIONS, createBattle, selectTarget, beginAction, currentQuestion, submitAnswer,
   continueAction, finishPlayerAction, canUseSkill, castSkill, endPlayerTurn,
   shouldAutoEndTurn, previousQuestionAnswers,
+  useQuestionHint, expireDefense, defenseTimeRemaining, DEFENSE_TIME_MS,
   beginDefense, finishEnemyAction, beginAdvance, arriveAtNextEnemy, finishRun, scoreBreakdown
-} from './battle.js';
+} from './battle.js?v=20261203-quiz-tools';
 
 const ICONS = {
   attack: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="m31 5 10 2-2 10-18 18-8-8Z" fill="currentColor"/><path d="m10 25 14 14M15 34l-9 9M5 37l6 6" fill="none" stroke="currentColor" stroke-width="4"/><path d="m30 13 4 1-14 14-3-3Z" fill="#18303c"/></svg>',
@@ -48,6 +50,8 @@ export class BattleUI {
       </div>
       <div id="battleFX" class="battle-fx" aria-hidden="true"></div>`;
     this.$ = id => root.querySelector(`#${id}`);
+    root.querySelector('.battle-quiz-heading').insertAdjacentHTML('afterend', `<div class="battle-quiz-support"><button id="battleHint" type="button" class="quiz-hint-button" title="本次出击共可查看3次提示">提示（3/3）</button><div id="battleDefenseTimer" class="defense-timer" hidden><span id="battleDefenseTime" role="timer" aria-live="off">防御剩余20秒</span><div id="battleDefenseTrack" class="defense-timer-track" role="progressbar" aria-label="防御答题剩余时间" aria-valuemin="0" aria-valuemax="20" aria-valuenow="20"><i id="battleDefenseFill"></i></div></div></div><p id="battleHintPanel" class="battle-hint-panel" role="status" hidden></p>`);
+    this.$('battleHint').addEventListener('click', () => this.hint());
     this.$('battleAttack').addEventListener('click', () => this.act('attack'));
     this.$('battleHeavy').addEventListener('click', () => this.act('heavy'));
     this.$('battleSkill').addEventListener('click', () => this.skill());
@@ -105,6 +109,7 @@ export class BattleUI {
   unlock() { if (this.battle) { this.ready = true; this.render(); this.focusAction(); } }
 
   stop() {
+    this.clearDefenseTimer();
     this.session += 1;
     for (const timer of this.timers) clearTimeout(timer);
     for (const animation of this.animations) animation.cancel();
@@ -135,6 +140,8 @@ export class BattleUI {
 
   answer(index) {
     if (!this.battle || !this.ready || this.busy) return;
+    const expired = expireDefense(this.battle);
+    if (expired) { this.clearDefenseTimer(); this.playEnemyAction(expired); return; }
     const battle = this.battle, feedback = submitAnswer(battle, index);
     if (!feedback) return;
     this.render();
@@ -154,6 +161,37 @@ export class BattleUI {
     if (result.kind === 'next-question') { this.render(); this.focusChoices(); }
     else if (result.kind === 'enemy') this.playEnemyAction(result);
     else this.playPlayerAction(result);
+  }
+
+  clearDefenseTimer() { clearTimeout(this.defenseTimer); this.defenseTimer = null; }
+
+  hint() {
+    if (!this.battle || !this.ready || this.busy) return;
+    const expired = expireDefense(this.battle);
+    if (expired) { this.clearDefenseTimer(); this.playEnemyAction(expired); return; }
+    if (!useQuestionHint(this.battle)) return;
+    this.render(); this.focusChoices();
+  }
+
+  syncDefenseTimer() {
+    this.clearDefenseTimer();
+    const b = this.battle, session = this.session;
+    const active = b?.phase === 'question' && b.action === 'defend';
+    this.$('battleDefenseTimer').hidden = !active;
+    if (!active) return;
+    const tick = () => {
+      if (this.battle !== b || this.session !== session || b.phase !== 'question' || b.action !== 'defend') return;
+      const outcome = expireDefense(b);
+      if (outcome) { this.clearDefenseTimer(); this.playEnemyAction(outcome); return; }
+      const remaining = defenseTimeRemaining(b), seconds = Math.ceil(remaining / 1000);
+      this.$('battleDefenseTime').textContent = `防御剩余 ${seconds} 秒`;
+      this.$('battleDefenseFill').style.transform = `scaleX(${remaining / DEFENSE_TIME_MS})`;
+      this.$('battleDefenseTrack').setAttribute('aria-valuenow', String(seconds));
+      this.$('battleDefenseTimer').classList.toggle('is-urgent', remaining <= 5000);
+      // This is real elapsed time, independent of animation/reduced-motion settings.
+      this.defenseTimer = setTimeout(tick, 100);
+    };
+    tick();
   }
 
   chargeOrbs(amount) {
@@ -246,14 +284,18 @@ export class BattleUI {
     const automatic = feedback && b.lastAnswer.correct && !defense;
     this.$('battleQuizTopic').textContent = `${defense ? '防御协议' : '智能体'} · ${question.topic}`;
     this.$('battleQuizTitle').textContent = defense ? '防御演算' : `${ACTIONS[b.action].name} · 第 ${b.questionIndex + 1} 题 / ${b.questions.length}`;
-    this.$('battleQuestion').textContent = question.prompt;
+    renderMathText(this.$('battleQuestion'), question.prompt);
+    this.$('battleHint').textContent = b.currentHint ? `提示已查看（剩${b.hintsRemaining}次）` : `提示（${b.hintsRemaining}/3）`;
+    this.$('battleHint').disabled = feedback || !!b.currentHint || b.hintsRemaining <= 0;
+    this.$('battleHintPanel').hidden = !b.currentHint;
+    if (b.currentHint) renderMathText(this.$('battleHintPanel'), b.currentHint);
     this.renderQuestionHistory();
     this.$('battleQuizTarget').textContent = defense ? '来袭伤害 50。答对抵消 90%，仅受到 5 点伤害。' : b.action === 'heavy' ? `本题答对${b.questionIndex === 2 ? '造成 300 伤害' : '继续蓄力'}；答错则重击结束，造成 ${[0, 30, 120][b.questionIndex]} 伤害。` : '答对造成 100 伤害，答错则攻击落空。';
     this.$('battleChoices').replaceChildren();
     question.choices.forEach((choice, index) => {
       const button = document.createElement('button'); button.type = 'button';
       const letter = document.createElement('span'); letter.className = 'answer-letter'; letter.textContent = 'ABCD'[index];
-      const content = document.createElement('span'); content.textContent = choice;
+      const content = document.createElement('span'); renderMathText(content, choice);
       button.append(letter, content); button.disabled = feedback;
       if (feedback && index === question.correctIndex) button.classList.add('is-correct');
       if (feedback && !b.lastAnswer.correct && index === b.lastAnswer.choiceIndex) button.classList.add('is-wrong');
@@ -264,9 +306,10 @@ export class BattleUI {
     this.$('battleQuizContinue').hidden = automatic;
     if (feedback) {
       this.$('battleFeedback').classList.toggle('is-wrong', !b.lastAnswer.correct);
-      this.$('battleFeedback').textContent = `${b.lastAnswer.correct ? '演算正确。' : `正确答案：${question.choices[question.correctIndex]}。`} ${b.lastAnswer.explanation}`;
+      renderMathText(this.$('battleFeedback'), `${b.lastAnswer.correct ? '演算正确。' : `正确答案：${question.choices[question.correctIndex]}。`} ${b.lastAnswer.explanation}`);
       this.$('battleQuizContinue').textContent = defense ? (b.lastAnswer.correct ? '展开防御' : '承受攻击') : '继续';
     }
+    this.syncDefenseTimer();
   }
 
   renderQuestionHistory() {
@@ -277,8 +320,8 @@ export class BattleUI {
       const item = document.createElement('li');
       const step = document.createElement('span'); step.className = 'question-history-step';
       step.textContent = `第${answer.step}问 · ${answer.correct ? '已答对' : '已作答'}`;
-      const prompt = document.createElement('p'); prompt.textContent = answer.prompt;
-      const choice = document.createElement('p'); choice.className = 'question-history-choice'; choice.textContent = `你的答案：${answer.choice}`;
+      const prompt = document.createElement('p'); renderMathText(prompt, answer.prompt);
+      const choice = document.createElement('p'); choice.className = 'question-history-choice'; renderMathText(choice, `你的答案：${answer.choice}`);
       item.append(step, prompt, choice); list.appendChild(item);
     }
   }
@@ -335,7 +378,7 @@ export class BattleUI {
     this.$('battleQuiz').hidden = !quiz;
     this.root.classList.toggle('is-question', quiz);
     this.root.classList.toggle('is-travelling', this.effect?.kind === 'travel');
-    if (quiz) this.renderQuestion();
+    if (quiz) this.renderQuestion(); else this.clearDefenseTimer();
     const result = !this.busy && ['victory', 'defeat', 'finished'].includes(b.phase);
     this.$('battleResult').hidden = !result;
     if (result) {
